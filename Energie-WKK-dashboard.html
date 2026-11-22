@@ -46,6 +46,7 @@
     background:var(--wit-gebroken);border-radius:10px;padding:8px 12px;width:fit-content;max-width:100%;
   }
   .tab-paneel > h2{padding:6px 14px;}
+  #overzicht > .jaar-kiezer-inline{margin-left:auto;margin-right:auto;}
   .accordion-item.smal, .panel.smal{width:fit-content;min-width:min(100%,560px);max-width:100%;}
   h1{font-size:22px;margin:0 0 2px;}
   .sub{color:var(--sub);font-size:13px;margin-bottom:20px;}
@@ -380,7 +381,67 @@
   /* Invoer gebeurt via het maand-invoerscherm: velden in de tabellen zelf zijn alleen-lezen en gebroken wit */
   #tbody td.geel, #tbody250 td.geel, #tbodyFact td.geel, #tbodyFact td.geel-licht{background:var(--wit-gebroken);cursor:pointer;}
   #tbody td input, #tbody250 td input, #tbodyFact td input{cursor:pointer;}
-  .th-maand input{cursor:pointer;}
+  .th-maand input{cursor:default;}
+  /* Facturen: zelfde rustige stijl als de andere tabellen */
+  #overzicht > .jaar-kiezer-inline, #facturen > .jaar-kiezer-inline{margin-left:auto;margin-right:auto;}
+  #tbodyFact td, #tbodyFact th{border:1px solid var(--cel-rand);}
+  #tbodyFact td.naam{font-weight:600;font-size:15px;}
+  #tbodyFact td:not(.naam){font-weight:400;font-size:15px;text-align:right;padding:6px 10px;background:var(--wit-gebroken);color:#222;font-variant-numeric:tabular-nums;}
+  #tbodyFact td input{font-weight:400;font-size:15px;text-align:right;color:#222;}
+  #tbodyFact tr.groep-totaal-rij td.naam{background:#e4e4e4;font-weight:700;}
+  #tbodyFact tr.groep-totaal-rij td:not(.naam){font-weight:600;}
+  #tbodyFact tr.eind-totaal-rij td{background:var(--mint);font-weight:700;border-top:2px solid var(--cel-rand-sterk);}
+  #tbodyFact .leeg{color:#9a9a9a;}
+  #tbodyFact td.neg, #tbodyFact .neg{color:var(--neg);}
+  #theadFact th{font-size:15px;}
+  /* DNO, MPS, AGRO: zelfde rustige stijl als Facturen */
+  #tbody td.naam, #tbody250 td.naam{font-weight:600;font-size:15px;}
+  #tbody td:not(.naam):not(.samen), #tbody250 td:not(.naam):not(.samen){font-weight:400;font-size:15px;text-align:right;padding:6px 10px;background:var(--wit-gebroken);color:#222;font-variant-numeric:tabular-nums;}
+  #tbody td.th-totaal:not(.samen), #tbody250 td.th-totaal:not(.samen){font-weight:600;}
+  #tbody td input, #tbody250 td input{font-weight:400;font-size:15px;text-align:right;color:#222;}
+  #tbody tr.groep-scheiding td.samen, #tbody250 tr.groep-scheiding td.samen{font-size:15px;}
+  #tbody .leeg, #tbody250 .leeg{color:#9a9a9a;}
+  #tbody .neg, #tbody250 .neg, #tbody td.neg, #tbody250 td.neg{color:var(--neg);}
+  #theadLoc207 th, #theadLoc250 th{font-size:15px;}
+  #volledigScherm{position:fixed;top:10px;right:12px;z-index:200;width:38px;height:38px;border-radius:10px;border:1.5px solid var(--mint-rand);background:var(--mint);color:var(--donkergroen);font-size:20px;line-height:1;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.25);}
+  #volledigScherm:hover{filter:brightness(.96);}
+  /* €-teken links in de cel, bedrag rechts */
+  #tbody .euro-cel, #tbody250 .euro-cel, #tbodyFact .euro-cel{justify-content:flex-end;gap:5px;}
+  #tbody .euro-invoer, #tbody250 .euro-invoer, #tbodyFact .euro-invoer{display:flex;justify-content:flex-end;align-items:center;gap:5px;}
+  #tbody .euro-invoer .eur-teken, #tbody250 .euro-invoer .eur-teken, #tbodyFact .euro-invoer .eur-teken{position:static;transform:none;left:auto;top:auto;}
+  #tbody .euro-invoer input, #tbody250 .euro-invoer input, #tbodyFact .euro-invoer input{padding-left:0 !important;flex:0 1 auto;width:auto;min-width:3ch;field-sizing:content;}
+  .th-maand{padding:2px 5px 2px 0;gap:0;}
+  .th-maand input{font-size:14px !important;padding:6px 0 !important;}
+  #tbody .eur-teken, #tbody250 .eur-teken, #tbodyFact .eur-teken{color:#000;font-weight:400;}
+  /* Cijfers zwart */
+  #tbody td:not(.naam), #tbody250 td:not(.naam), #tbodyFact td:not(.naam),
+  #tbody td input, #tbody250 td input, #tbodyFact td input,
+  #tbody tr.groep-scheiding td.samen, #tbody250 tr.groep-scheiding td.samen{color:#000 !important;opacity:1;-webkit-text-fill-color:#000;}
+  #tbody td.neg, #tbody250 td.neg, #tbodyFact td.neg,
+  #tbody .neg, #tbody250 .neg, #tbodyFact .neg,
+  #tbody td input.neg, #tbody250 td input.neg, #tbodyFact td input.neg,
+  #tbody tr.groep-scheiding td.samen.neg, #tbody250 tr.groep-scheiding td.samen.neg{color:var(--neg) !important;-webkit-text-fill-color:var(--neg);}
+  #tbody .leeg, #tbody250 .leeg, #tbodyFact .leeg, #tbody td input.leeg, #tbody250 td input.leeg, #tbodyFact td input.leeg{color:#8a8a8a !important;-webkit-text-fill-color:#8a8a8a;}
+
+
+  /* Jaartotaal-weergave: kolommen wat ruimer */
+  .tafel-transposed table.tabel-compact th.th-totaal,
+  .tafel-transposed table.tabel-compact td.th-totaal,
+  .tafel-transposed table.tabel-compact td.samen{min-width:120px;padding-left:20px;padding-right:20px;}
+  tr.groep-scheiding td.samen{text-align:right;font-weight:600;color:var(--sub);}
+  tr.groep-scheiding td.samen.neg{color:#b3261e;}
+  tr.groep-scheiding td.groep-label{padding-right:4px;white-space:nowrap;}
+  .gl-in{display:flex;justify-content:space-between;align-items:center;gap:6px;}
+  .samen-naam{font-weight:500;font-size:12px;color:var(--sub);text-transform:none;text-align:right;}
+  tr.groep-scheiding td.samen{padding:3px 8px;}
+  .maand-dot{width:13px;height:13px;min-width:13px;padding:0;border:none;border-radius:50%;cursor:pointer;flex-shrink:0;box-shadow:0 0 0 1px rgba(0,0,0,.12);}
+  .maand-dot.dot-blauw{background:#1B5EBE;}
+  .maand-dot.dot-groen{background:#7AB648;}
+  .maand-dot.dot-dubbel{background:linear-gradient(90deg,#1B5EBE 50%,#7AB648 50%);}
+  .maand-dot:hover{transform:scale(1.25);}
+  .popup-calc{text-align:right;padding:6px 10px;font-weight:600;color:var(--sub);background:#ece8de;}
+  .popup-calc-tag{font-size:11px;font-weight:500;color:var(--sub);margin-left:4px;}
+  .popup-tag{font-size:11px;font-weight:600;color:#1B5EBE;margin-left:4px;}
   #maandPopup{position:fixed;inset:0;background:rgba(40,44,48,.6);z-index:900;display:flex;align-items:center;justify-content:center;padding:16px;}
   .accordion-item.smal, .panel.smal{margin-left:auto;margin-right:auto;}
   .maand-slider{position:relative;width:200px;height:22px;flex-shrink:0;}
@@ -525,31 +586,16 @@
       <label for="jaarSelectOverzicht">Jaar</label>
       <select id="jaarSelectOverzicht"></select>
       <button class="jaar-nieuw" id="jaarToevoegenOverzicht" type="button" title="Nieuw jaar toevoegen">+</button>
-      <label style="margin-left:14px;">Weergave</label>
-      <div class="weergave-toggle" id="overzichtWeergaveToggle">
+      <div class="weergave-toggle" id="overzichtWeergaveToggle" style="margin-left:14px;">
         <button type="button" class="weergave-optie" data-weergave="maand">Per maand (+ totaal)</button>
         <button type="button" class="weergave-optie" data-weergave="jaar">Jaartotaal</button>
       </div>
-      <button class="actie secundair" id="alleGroepenToggle" type="button" style="margin-left:14px;">Alles uitklappen</button>
+      <button class="actie secundair" id="alleGroepenToggle" type="button" style="margin-left:14px;display:none;">Alles uitklappen</button>
     </div>
-    <div class="accordion-item">
+    <div class="accordion-item open">
       <button class="accordion-titel" type="button">Locatie 207 &mdash; Maandoverzicht (met WKK) <span class="accordion-pijl">&#9656;</span></button>
       <div class="accordion-inhoud">
         <div class="panel">
-          <div class="legend">
-            <span><span class="swatch sw-geel"></span>invoer (meterstanden &amp; prijzen)</span>
-            <span><span class="swatch sw-groen"></span>rekenwaarden (automatisch)</span>
-            <span><span class="swatch sw-wit"></span>uitvoer / totaal</span>
-          </div>
-          <div class="toolbar toolbar-mak">
-            <div class="mak-rij">
-              <span class="mak-label">Markeer velden voor:</span>
-              <label class="mak-optie"><input type="radio" name="makBron" value="geen" checked> Geen</label>
-              <label class="mak-optie"><input type="radio" name="makBron" value="mps"> MPS</label>
-              <label class="mak-optie"><input type="radio" name="makBron" value="agro"> AgroEnergy</label>
-              <select id="makMaand"></select>
-            </div>
-          </div>
           <div class="tafel-scroll tafel-transposed">
             <table>
               <thead id="theadLoc207"></thead>
@@ -559,14 +605,10 @@
         </div>
       </div>
     </div>
-    <div class="accordion-item">
+    <div class="accordion-item open">
       <button class="accordion-titel" type="button">Locatie 250 &mdash; Maandoverzicht (zonder WKK) <span class="accordion-pijl">&#9656;</span></button>
       <div class="accordion-inhoud">
         <div class="panel">
-          <div class="legend">
-            <span><span class="swatch sw-geel"></span>invoer (verbruik &amp; kosten)</span>
-            <span><span class="swatch sw-groen"></span>rekenwaarden (automatisch)</span>
-          </div>
           <div class="tafel-scroll tafel-transposed">
             <table>
               <thead id="theadLoc250"></thead>
@@ -729,28 +771,23 @@
       <label for="jaarSelectFacturen">Jaar</label>
       <select id="jaarSelectFacturen"></select>
       <button class="jaar-nieuw" id="jaarToevoegenFacturen" type="button" title="Nieuw jaar toevoegen">+</button>
+      <div class="weergave-toggle" id="factWeergaveToggle" style="margin-left:14px;">
+        <button type="button" class="weergave-optie" data-weergave="maand">Per maand (+ totaal)</button>
+        <button type="button" class="weergave-optie" data-weergave="jaar">Jaartotaal</button>
+      </div>
+      <button class="actie secundair" id="alleGroepenToggleFact" type="button" style="display:none;">Alles uitklappen</button>
     </div>
-    <div class="panel">
-      <h2>Facturen &mdash; Kostendetails 207 &amp; 250</h2>
-      <div class="legend">
-        <span><span class="swatch sw-geel"></span>invoer (van factuur overtypen)</span>
-        <span><span class="swatch sw-geel-licht"></span>volume (informatief, telt niet mee)</span>
-        <span><span class="swatch sw-groen"></span>rekenwaarden (automatisch)</span>
-        <span><span class="swatch sw-wit"></span>uitvoer / totaal</span>
-      </div>
-      <div class="toolbar">
-        <label style="font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--sub);font-weight:700;">Weergave</label>
-        <div class="weergave-toggle" id="factWeergaveToggle">
-          <button type="button" class="weergave-optie" data-weergave="maand">Per maand (+ totaal)</button>
-          <button type="button" class="weergave-optie" data-weergave="jaar">Jaartotaal</button>
+    <div class="accordion-item open fact-blok">
+      <button class="accordion-titel" type="button">Facturen &mdash; Kostendetails 207 &amp; 250 <span class="accordion-pijl">&#9656;</span></button>
+      <div class="accordion-inhoud">
+        <div class="panel">
+          <div class="tafel-scroll tafel-transposed">
+            <table>
+              <thead id="theadFact"></thead>
+              <tbody id="tbodyFact"></tbody>
+            </table>
+          </div>
         </div>
-        <button class="actie secundair" id="alleGroepenToggleFact" type="button" style="margin-left:14px;">Alles uitklappen</button>
-      </div>
-      <div class="tafel-scroll tafel-transposed">
-        <table>
-          <thead id="theadFact"></thead>
-          <tbody id="tbodyFact"></tbody>
-        </table>
       </div>
     </div>
     <div class="tussenregel-blauw"></div>
@@ -1133,7 +1170,7 @@
       </div>
     </div>
   </div>
-  <footer id="versieFooter">Alles wordt automatisch opgeslagen in je browser. Gegevens blijven lokaal. &mdash; Versie: 12 november 2026, 15:00</footer>
+  <footer id="versieFooter">Alles wordt automatisch opgeslagen in je browser. Gegevens blijven lokaal. &mdash; Versie: 22 november 2026, 22:00</footer>
 </div>
 </div>
 <script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-app-compat.js"></script>
@@ -1680,13 +1717,24 @@ function bereken250(m){
 // ---------- Maandenfilter (kolommen per maand aan/uit, alleen op dit apparaat onthouden) ----------
 const MAAND_FILTER_SLEUTEL = 'energie-wkk-maandfilter';
 const MAAND_FILTER_TABELLEN = ['theadLoc207','theadLoc250','theadFact','theadRvo207','theadWkkKost'];
-let maandZichtbaar = (function(){
+// Opent altijd met de laatste 5 ingevulde maanden + 1 nog niet ingevulde maand (6 maanden in totaal).
+function zetStandaardMaandFilter(){
+  let laatste = -1;
   try{
-    const o = JSON.parse(localStorage.getItem(MAAND_FILTER_SLEUTEL));
-    if(Array.isArray(o) && o.length===12) return o.map(Boolean);
+    const j = state.jaren[state.huidigJaarOverzicht] || {};
+    (j.maanden||[]).forEach((m,i)=>{
+      if(['prod','geleverd','inkoop','gastot','gaskosten','elektra','draaiuren'].some(k=>+m[k])) laatste = i;
+    });
+    (j.maanden250||[]).forEach((m,i)=>{
+      if(['gas','gaskosten','elektra','elektrakosten'].some(k=>+m[k]) && i>laatste) laatste = i;
+    });
   }catch(e){}
-  return Array(12).fill(true);
-})();
+  if(laatste<0) laatste = Math.max(0, new Date().getMonth()-1);
+  const start = Math.max(0, Math.min(laatste-4, 6));
+  maandZichtbaar = Array.from({length:12}, (_,i)=> i>=start && i<=start+5);
+}
+let maandZichtbaar = Array(12).fill(true);
+zetStandaardMaandFilter();
 function bewaarMaandFilter(){
   try{ localStorage.setItem(MAAND_FILTER_SLEUTEL, JSON.stringify(maandZichtbaar)); }catch(e){}
 }
@@ -1781,7 +1829,7 @@ function bouwMaandFilterBalken(){
     if(!paneel || paneel.querySelector('.maand-filter')) return;
     const bar = document.createElement('div');
     bar.className = 'maand-filter';
-    bar.innerHTML = '<span class="maand-filter-label">Maanden:</span>'
+    bar.innerHTML = ''
       + '<div class="maand-dd"><button type="button" class="actie secundair maand-dd-knop" data-mf="open">Maanden &#9662;</button>'
       + '<div class="maand-dd-lijst" style="display:none;">'
       + '<div class="maand-dd-acties"><button type="button" class="actie secundair" data-mf="alles">Alles aan</button>'
@@ -1886,17 +1934,48 @@ function sluitMaandPopup(){
   const el = document.getElementById('maandPopup');
   if(el) el.remove();
 }
-function openMaandPopup(tabel, i, focusKey){
+function openMaandPopup(tabel, i, focusKey, modus){
   sluitMaandPopup();
   const cfg = popupConfig(tabel);
   const m = cfg.maanden[i];
   if(!m) return;
+  if(tabel==='207'){
+    // WKK gas is een berekende waarde (productie ÷ factor), maar MPS/Agro willen hem wel weten
+    const gasGroep = cfg.groepen.find(g=>g.titel==='Gas');
+    if(gasGroep) gasGroep.velden.push({key:'wkkgas', label:'WKK gas (m³)', soort:'dz', berekend:true});
+  }
+  if(tabel!=='fact'){
+    // Velden die nodig zijn voor MPS / AgroEnergy krijgen een blauwe tag
+    const mpsK = (makVeldenPerBron.mps[tabel]||[]), agroK = (makVeldenPerBron.agro[tabel]||[]);
+    cfg.groepen.forEach(g=> g.velden.forEach(v=>{
+      const inMps = mpsK.includes(v.key), inAgro = agroK.includes(v.key);
+      if(inMps || inAgro) v.label += ' <span class="popup-tag">' + [inMps?'MPS':'', inAgro?'Agro':''].filter(Boolean).join(' + ') + '</span>';
+    }));
+  }
+  if(modus==='bron'){
+    // Blauwe stip: alleen de velden die nodig zijn voor MPS en AgroEnergy
+    const mpsK = (makVeldenPerBron.mps[tabel]||[]), agroK = (makVeldenPerBron.agro[tabel]||[]);
+    const alle = [];
+    cfg.groepen.forEach(g=> g.velden.forEach(v=>{
+      const inMps = mpsK.includes(v.key), inAgro = agroK.includes(v.key);
+      if(inMps || inAgro) alle.push({key:v.key, label:v.label + ' <span class="popup-tag">' + [inMps?'MPS':'', inAgro?'Agro':''].filter(Boolean).join(' + ') + '</span>', soort:v.soort});
+    }));
+    cfg.groepen = [{titel:'MPS & AgroEnergy', velden:alle}];
+    cfg.titelTabel += ' (MPS / Agro)';
+  }
   const vorige = i>0 ? cfg.maanden[i-1] : (cfg.vorigJaarMaanden ? cfg.vorigJaarMaanden[cfg.vorigJaarMaanden.length-1] : null);
   const vorigeNaam = i>0 ? cfg.maanden[i-1].naam : (vorige ? vorige.naam + ' ' + (+cfg.jaar-1) : '');
   let rijen = '';
   cfg.groepen.forEach(g=>{
     rijen += `<tr><td colspan="3" class="popup-groep">${g.titel}</td></tr>`;
     g.velden.forEach(v=>{
+      if(v.berekend){
+        const vorigWkk = vorige ? bereken(vorige).wkkgas : null;
+        rijen += `<tr><td class="popup-naam">${v.label} <span class="popup-calc-tag">berekend</span></td>`
+          + `<td class="popup-vorig">${vorigWkk!==null ? popupFormat('dz', vorigWkk) : '&ndash;'}</td>`
+          + `<td class="popup-in popup-calc" id="popupWkkgas"></td></tr>`;
+        return;
+      }
       const cls = v.soort==='dz' ? 'dz-invoer' : 'euro2-invoer';
       rijen += `<tr><td class="popup-naam">${v.label}</td>`
         + `<td class="popup-vorig">${vorige ? popupFormat(v.soort, vorige[v.key]) : '&ndash;'}</td>`
@@ -1923,6 +2002,17 @@ function openMaandPopup(tabel, i, focusKey){
       else if(e.key==='ArrowUp'){ e.preventDefault(); const prv = inputs[idx-1]; if(prv) prv.focus(); }
     });
   });
+  const wkkCel = document.getElementById('popupWkkgas');
+  const prodInp = inputs.find(x=>x.getAttribute('data-key')==='prod');
+  if(wkkCel && prodInp){
+    const upd = ()=>{
+      const prod = parseDuizendtal(prodInp.value);
+      wkkCel.textContent = popupFormat('dz', state.wkkGasFactor ? prod / state.wkkGasFactor : 0);
+    };
+    prodInp.addEventListener('input', upd);
+    prodInp.addEventListener('blur', upd);
+    upd();
+  }
   document.getElementById('popupAnnuleren').addEventListener('click', sluitMaandPopup);
   document.getElementById('popupOpslaan').addEventListener('click', ()=>{
     inputs.forEach(inp=>{
@@ -1936,6 +2026,7 @@ function openMaandPopup(tabel, i, focusKey){
   if(start) start.focus();
 }
 document.addEventListener('keydown', e=>{ if(e.key==='Escape') sluitMaandPopup(); });
+// Invullen kan alleen via de stippen in de maandkop: blauw = MPS/AgroEnergy-velden, groen = alle invoervelden.
 POPUP_TABELLEN.forEach(c=>{
   document.getElementById(c.thead).addEventListener('click', e=>{
     if(state.overzichtWeergave==='jaar' && c.tabel!=='fact') return;
@@ -1944,18 +2035,52 @@ POPUP_TABELLEN.forEach(c=>{
     const naamInput = th && th.querySelector('input[data-f="naam"]');
     if(naamInput) openMaandPopup(c.tabel, +naamInput.getAttribute('data-i'));
   });
-  document.getElementById(c.tbody).addEventListener('click', e=>{
-    const td = e.target.closest('td[data-mi]');
-    if(!td || !td.classList.contains('geel') && !td.classList.contains('geel-licht')) return;
-    openMaandPopup(c.tabel, +td.getAttribute('data-mi'), td.getAttribute('data-veld'));
-  });
 });
-function maakInvoerAlleenLezen(){
-  POPUP_TABELLEN.forEach(c=>{
-    document.querySelectorAll('#' + c.tbody + ' td.geel input, #' + c.tbody + ' td.geel-licht input').forEach(inp=>{ inp.readOnly = true; });
-    document.querySelectorAll('#' + c.thead + ' .th-maand input').forEach(inp=>{ inp.title = 'Klik om deze maand in te vullen'; });
+function nullenAlsStreepje(){
+  document.querySelectorAll('#tbody td:not(.naam), #tbody250 td:not(.naam)').forEach(td=>{
+    const inp = td.querySelector('input');
+    if(inp){
+      if(/^-?0([.,]0+)?$/.test(inp.value.trim())){ inp.value = '—'; inp.classList.add('leeg'); }
+      return;
+    }
+    if(/^[€\s]*-?0([.,]0+)?$/.test(td.textContent.trim())) td.innerHTML = '<span class="leeg">—</span>';
   });
 }
+function maakInvoerAlleenLezen(){
+  nullenAlsStreepje();
+  POPUP_TABELLEN.forEach(c=>{
+    document.querySelectorAll('#' + c.tbody + ' td.geel input, #' + c.tbody + ' td.geel-licht input').forEach(inp=>{ inp.readOnly = true; inp.tabIndex = -1; });
+    const jaarWeergave = c.tabel==='fact' ? state.factWeergave==='jaar' : state.overzichtWeergave==='jaar';
+    document.querySelectorAll('#' + c.thead + ' .th-maand').forEach(div=>{
+      const inp = div.querySelector('input[data-f="naam"]');
+      if(!inp) return;
+      inp.style.cursor = jaarWeergave ? 'default' : 'pointer';
+      inp.title = jaarWeergave ? '' : 'Klik om deze maand in te vullen';
+    });
+  });
+}
+// ---------- Knop: volledig scherm aan/uit ----------
+(function(){
+  const el = document.documentElement;
+  const vraag = el.requestFullscreen || el.webkitRequestFullscreen;
+  if(!vraag) return; // niet beschikbaar (bijv. iPhone): geen knop tonen
+  const knop = document.createElement('button');
+  knop.type = 'button';
+  knop.id = 'volledigScherm';
+  document.body.appendChild(knop);
+  const isVol = ()=> !!(document.fullscreenElement || document.webkitFullscreenElement);
+  const zet = ()=>{
+    knop.textContent = isVol() ? '✕' : '⛶';
+    knop.title = isVol() ? 'Volledig scherm verlaten' : 'Volledig scherm';
+  };
+  knop.addEventListener('click', ()=>{
+    if(isVol()){ (document.exitFullscreen || document.webkitExitFullscreen).call(document); }
+    else { vraag.call(el); }
+  });
+  document.addEventListener('fullscreenchange', zet);
+  document.addEventListener('webkitfullscreenchange', zet);
+  zet();
+})();
 function render(){
   syncOverzichtWeergaveToggle();
   syncFactWeergaveToggle();
@@ -1986,31 +2111,7 @@ const makVeldenPerBron = {
   mps:  { 207:['gastot','geleverd','inkoop'], 250:['gas','elektra'] },
   agro: { 207:['prod','geleverd','wkkgas'],    250:[] }
 };
-function makLoadMaandOpties(){
-  const sel = document.getElementById('makMaand');
-  const huidige = sel.value;
-  sel.innerHTML = maandenNu().map((m,i)=>`<option value="${i}">${m.naam}</option>`).join('');
-  if(huidige!=='' && +huidige < maandenNu().length){
-    sel.value = huidige;
-  }
-}
-function verversMarkering(){
-  document.querySelectorAll('td.mak-hl').forEach(td=> td.classList.remove('mak-hl'));
-  const bronEl = document.querySelector('input[name="makBron"]:checked');
-  const bron = bronEl ? bronEl.value : 'geen';
-  if(bron==='geen') return;
-  const maandIdx = +document.getElementById('makMaand').value || 0;
-  const velden = makVeldenPerBron[bron];
-  if(!velden) return;
-  velden[207].forEach(key=>{
-    const td = document.querySelector(`#tbody td[data-veld="${key}"][data-mi="${maandIdx}"]`);
-    if(td) td.classList.add('mak-hl');
-  });
-  velden[250].forEach(key=>{
-    const td = document.querySelector(`#tbody250 td[data-veld="${key}"][data-mi="${maandIdx}"]`);
-    if(td) td.classList.add('mak-hl');
-  });
-}
+function verversMarkering(){ document.querySelectorAll('td.mak-hl').forEach(td=> td.classList.remove('mak-hl')); }
 const veldenDefinitie207 = [
   {key:'prod',        label:'KWH productie',      type:'geel',  fmt:'int'},
   {key:'geleverd',    label:'KWH geleverd',       type:'geel',  fmt:'int'},
@@ -2146,10 +2247,31 @@ function renderTable(){
   thead.innerHTML = headHtml;
   const kolomAantal = 1 + (jaarWeergave ? jarenLijst.length : maandenNu().length + 1);
   let bodyHtml = '';
+  // Staat precies 1 groep open? Dan worden de andere groepen even verborgen.
+  const openGroepen = groepenDefinitie207.filter(g=>!groepStatus[207][g.naam]);
+  const enkelOpen = openGroepen.length===1 ? openGroepen[0] : null;
+  const samenvatting = {Elektra:'inkoop', Gas:'gastot', Kosten:'netto', Draaiuren:'draaiuren'};
   groepenDefinitie207.forEach((groep,gi)=>{
+    if(enkelOpen && groep!==enkelOpen) return;
     const ingeklapt = !!groepStatus[207][groep.naam];
     const pijl = ingeklapt ? '&#9656;' : '&#9662;';
-    bodyHtml += `<tr class="groep-scheiding" data-groep="${groep.naam}" data-tabel="207"><td class="groep-label">${groep.naam||''}<span class="groep-pijl">${pijl}</span></td>${'<td></td>'.repeat(kolomAantal-1)}</tr>`;
+    let kopCellen = '<td></td>'.repeat(kolomAantal-1);
+    const sKey = samenvatting[groep.naam];
+    const sVeld = ingeklapt && sKey ? veldenDefinitie207.find(v=>v.key===sKey) : null;
+    if(sVeld){
+      kopCellen = '';
+      const somVan = lijst=> lijst.reduce((s,m)=> s + waarde207(sVeld.key, m, bereken(m)), 0);
+      const celSam = (v, extra)=> `<td class="samen${extra||''}${v<0?' neg':''}">${fmt(v,0)}</td>`;
+      if(jaarWeergave){
+        jarenLijst.forEach(jaar=>{ kopCellen += celSam(somVan(state.jaren[jaar].maanden), ' th-totaal'); });
+      } else {
+        maandenNu().forEach((m,i)=>{ kopCellen += celSam(waarde207(sVeld.key, m, bs[i])); });
+        kopCellen += celSam(somVan(maandenNu()), ' th-totaal');
+      }
+    }
+    const korteNaam = {inkoop:'KWH inkoop', gastot:'Gas totaal', netto:'Netto', draaiuren:'Draaiuren'};
+    const sLabel = sVeld ? `<span class="samen-naam">${korteNaam[sVeld.key]||sVeld.label}</span>` : '';
+    bodyHtml += `<tr class="groep-scheiding" data-groep="${groep.naam}" data-tabel="207"><td class="groep-label"><div class="gl-in"><span>${groep.naam||''}<span class="groep-pijl">${pijl}</span></span>${sLabel}</div></td>${kopCellen}</tr>`;
     if(ingeklapt) return;
     groep.velden.forEach(key=>{
       const veld = veldenDefinitie207.find(v=>v.key===key);
@@ -2191,6 +2313,11 @@ function renderTable(){
     tr.addEventListener('click', ()=>{
       const naam = tr.getAttribute('data-groep');
       const tabel = tr.getAttribute('data-tabel');
+      const wordtOpen = !!groepStatus[tabel][naam];
+      if(tabel==='207' && wordtOpen){
+        // maar 1 groep tegelijk open: de andere klappen dicht
+        groepenDefinitie207.forEach(g=>{ groepStatus[207][g.naam] = true; });
+      }
       groepStatus[tabel][naam] = !groepStatus[tabel][naam];
       render();
     });
@@ -2323,10 +2450,31 @@ function renderTable250(){
   thead.innerHTML = headHtml;
   const kolomAantal = 1 + (jaarWeergave ? jarenLijst.length : maanden250Nu().length + 1);
   let bodyHtml = '';
+  // Staat precies 1 groep open? Dan worden de andere groepen even verborgen.
+  const openGroepen250 = groepenDefinitie250.filter(g=>!groepStatus[250][g.naam]);
+  const enkelOpen250 = openGroepen250.length===1 ? openGroepen250[0] : null;
+  const samenvatting250 = {Gas:'gas', Elektra:'elektra'};
+  const korteNaam250 = {gas:'Gasverbruik', elektra:'Elektra (kWh)'};
   groepenDefinitie250.forEach((groep,gi)=>{
+    if(enkelOpen250 && groep!==enkelOpen250) return;
     const ingeklapt = !!groepStatus[250][groep.naam];
     const pijl = ingeklapt ? '&#9656;' : '&#9662;';
-    bodyHtml += `<tr class="groep-scheiding" data-groep="${groep.naam}" data-tabel="250"><td class="groep-label">${groep.naam||''}<span class="groep-pijl">${pijl}</span></td>${'<td></td>'.repeat(kolomAantal-1)}</tr>`;
+    let kopCellen = '<td></td>'.repeat(kolomAantal-1);
+    const sKey = samenvatting250[groep.naam];
+    const sVeld = ingeklapt && sKey ? veldenDefinitie250.find(v=>v.key===sKey) : null;
+    if(sVeld){
+      kopCellen = '';
+      const somVan = lijst=> lijst.reduce((s,m)=> s + waarde250(sVeld.key, m, bereken250(m)), 0);
+      const celSam = (v, extra)=> `<td class="samen${extra||''}${v<0?' neg':''}">${fmt(v,0)}</td>`;
+      if(jaarWeergave){
+        jarenLijst.forEach(jaar=>{ kopCellen += celSam(somVan(state.jaren[jaar].maanden250), ' th-totaal'); });
+      } else {
+        maanden250Nu().forEach((m,i)=>{ kopCellen += celSam(waarde250(sVeld.key, m, bs[i])); });
+        kopCellen += celSam(somVan(maanden250Nu()), ' th-totaal');
+      }
+    }
+    const sLabel = sVeld ? `<span class="samen-naam">${korteNaam250[sVeld.key]}</span>` : '';
+    bodyHtml += `<tr class="groep-scheiding" data-groep="${groep.naam}" data-tabel="250"><td class="groep-label"><div class="gl-in"><span>${groep.naam||''}<span class="groep-pijl">${pijl}</span></span>${sLabel}</div></td>${kopCellen}</tr>`;
     if(ingeklapt) return;
     groep.velden.forEach(key=>{
       const veld = veldenDefinitie250.find(v=>v.key===key);
@@ -2373,6 +2521,10 @@ function renderTable250(){
     tr.addEventListener('click', ()=>{
       const naam = tr.getAttribute('data-groep');
       const tabel = tr.getAttribute('data-tabel');
+      if(tabel==='250' && groepStatus[250][naam]){
+        // maar 1 groep tegelijk open: de andere klappen dicht
+        groepenDefinitie250.forEach(g=>{ groepStatus[250][g.naam] = true; });
+      }
       groepStatus[tabel][naam] = !groepStatus[tabel][naam];
       render();
     });
@@ -2485,15 +2637,16 @@ function totaalVoorVeldFact(veld, maandenOverride){
   const maanden = maandenOverride || maandenFactNu();
   return maanden.reduce((s,m)=> s + waardeFact(veld.key,m), 0);
 }
+function euroFact(v, dec){ return v ? euroCel(v,dec) : '<span class="leeg">—</span>'; }
 function rijHtmlFact(trAttrs, td0, waarden, jaarWaarde, dec){
   dec = dec===undefined ? 2 : dec;
   let html = `<tr ${trAttrs}>${td0}`;
   waarden.forEach(v=>{
     const negCls = v<0 ? 'neg' : '';
-    html += `<td class="${negCls}">${euroCel(v,dec)}</td>`;
+    html += `<td class="${negCls}">${euroFact(v,dec)}</td>`;
   });
   const jaarNegCls = jaarWaarde<0 ? 'neg' : '';
-  html += `<td class="th-totaal ${jaarNegCls}">${euroCel(jaarWaarde,dec)}</td></tr>`;
+  html += `<td class="th-totaal ${jaarNegCls}">${euroFact(jaarWaarde,0)}</td></tr>`;
   return html;
 }
 function renderTableFact(){
@@ -2525,7 +2678,7 @@ function renderTableFact(){
       const hoofdWaarden = jarenLijst.map(jaar=> (state.jaren[jaar].facturen||[]).reduce((s,m)=> s + hoofdrubriekTotaalFact(hoofd, m), 0));
       hoofdWaarden.forEach((v,i)=>{ eindWaarden[i] += v; });
       let html = `<tr ${hoofdAttrs}>${hoofdTd0}`;
-      hoofdWaarden.forEach(v=>{ html += `<td class="wit th-totaal${v<0?' neg':''}">${euroCel(v,2)}</td>`; });
+      hoofdWaarden.forEach(v=>{ html += `<td class="wit th-totaal${v<0?' neg':''}">${euroFact(v,0)}</td>`; });
       bodyHtml += html + '</tr>';
     } else {
       const hoofdWaarden = maanden.map(m=> hoofdrubriekTotaalFact(hoofd, m));
@@ -2542,7 +2695,7 @@ function renderTableFact(){
         if(jaarWeergave){
           const subWaarden = jarenLijst.map(jaar=> (state.jaren[jaar].facturen||[]).reduce((s,m)=> s + subTotaalFact(sub, m), 0));
           let html = `<tr ${subAttrs}>${subTd0}`;
-          subWaarden.forEach(v=>{ html += `<td class="wit th-totaal${v<0?' neg':''}">${euroCel(v,2)}</td>`; });
+          subWaarden.forEach(v=>{ html += `<td class="wit th-totaal${v<0?' neg':''}">${euroFact(v,0)}</td>`; });
           bodyHtml += html + '</tr>';
         } else {
           const subWaarden = maanden.map(m=> subTotaalFact(sub, m));
@@ -2557,24 +2710,24 @@ function renderTableFact(){
             if(jaarWeergave){
               jarenLijst.forEach(jaar=>{
                 const v = totaalVoorVeldFact(veld, state.jaren[jaar].facturen);
-                const cel = isVolume ? fmt(v,0) : euroCel(v,2);
+                const cel = isVolume ? (v ? fmt(v,0) : '<span class="leeg">—</span>') : euroFact(v,0);
                 bodyHtml += `<td class="wit th-totaal">${cel}</td>`;
               });
             } else {
               maanden.forEach((m,i)=>{
                 if(isVolume){
                   const heel = Math.round(waardeFact(veld.key,m));
-                  const input = `<input type="text" inputmode="numeric" class="dz-invoer${heel<0?' neg':''}" data-f="${veld.key}" data-i="${i}" value="${heel.toLocaleString('nl-NL')}">`;
+                  const input = `<input type="text" inputmode="numeric" class="dz-invoer${heel<0?' neg':''}" data-f="${veld.key}" data-i="${i}" value="${heel ? heel.toLocaleString('nl-NL') : '—'}">`;
                   bodyHtml += `<td class="geel-licht" data-veld="${veld.key}" data-mi="${i}">${input}</td>`;
                 } else {
                   const ruw = waardeFact(veld.key,m);
-                  const weergave = ruw.toLocaleString('nl-NL',{minimumFractionDigits:2,maximumFractionDigits:2});
+                  const weergave = ruw ? ruw.toLocaleString('nl-NL',{minimumFractionDigits:2,maximumFractionDigits:2}) : '—';
                   const input = `<input type="text" inputmode="decimal" class="euro2-invoer${ruw<0?' neg':''}" data-f="${veld.key}" data-i="${i}" value="${weergave}">`;
                   bodyHtml += `<td class="geel" data-veld="${veld.key}" data-mi="${i}"><div class="euro-invoer"><span class="eur-teken">€</span>${input}</div></td>`;
                 }
               });
               const jaarTot = totaalVoorVeldFact(veld);
-              const jaarCel = isVolume ? fmt(jaarTot,0) : euroCel(jaarTot,2);
+              const jaarCel = isVolume ? (jaarTot ? fmt(jaarTot,0) : '<span class="leeg">—</span>') : euroFact(jaarTot,0);
               bodyHtml += `<td class="wit th-totaal">${jaarCel}</td>`;
             }
             bodyHtml += '</tr>';
@@ -2586,7 +2739,7 @@ function renderTableFact(){
   const eindTd0 = `<td class="naam">Totaal Facturen</td>`;
   if(jaarWeergave){
     let html = `<tr class="eind-totaal-rij">${eindTd0}`;
-    eindWaarden.forEach(v=>{ html += `<td class="th-totaal${v<0?' neg':''}">${euroCel(v,2)}</td>`; });
+    eindWaarden.forEach(v=>{ html += `<td class="th-totaal${v<0?' neg':''}">${euroFact(v,0)}</td>`; });
     bodyHtml += html + '</tr>';
   } else {
     const eindJaar = eindWaarden.reduce((a,b)=>a+b,0);
@@ -3122,6 +3275,7 @@ const firebaseConfig = {
   messagingSenderId: "355665496610",
   appId: "1:355665496610:web:d73bbffa1e152e573cd87b"
 };
+const GEEN_WACHTWOORD = true; // testperiode: geen inlog nodig
 let firebaseActief = false;
 let firebaseDbRef = null;
 let firebaseHistoryRef = null;
@@ -3174,6 +3328,7 @@ function firebaseVerwerkOntvangen(data){
   laadPositieJaarOpties('gas');
   laadPositieJaarOpties('elektra');
   checkBackupHerinnering();
+  if(eerste){ zetStandaardMaandFilter(); syncMaandFilterBalken(); }
   render();
   toonFirebaseStatus('Bijgewerkt vanaf ander apparaat — ' + new Date().toLocaleTimeString('nl-NL'), true);
 }
@@ -3313,6 +3468,14 @@ function firebaseInit(){
     return;
   }
   firebase.initializeApp(firebaseConfig);
+  // TESTPERIODE: zonder wachtwoord. Zet GEEN_WACHTWOORD op false om inloggen weer verplicht te maken
+  // (en zet dan ook de Firebase-regels weer terug naar "alleen jouw account").
+  if(GEEN_WACHTWOORD){
+    toonLoginOverlay(false);
+    ['uitloggenSidebar','firebaseUitloggen'].forEach(id=>{ const el = document.getElementById(id); if(el) el.style.display = 'none'; });
+    firebaseVerderMetSync();
+    return;
+  }
   // Zolang firebase nog niet weet of er een (eerder opgeslagen) sessie is, tonen we alleen
   // "Laden...", niet het inlogformulier zelf. Zo lijkt het niet alsof er per ongeluk "doorheen"
   // geklikt wordt: je ziet gewoon een korte laadstatus, gevolgd door óf de app (al ingelogd,
@@ -3526,11 +3689,6 @@ document.getElementById('nieuweRegelToevoegen').addEventListener('click', ()=>{
   renderTableFact();
   renderFactRubricering();
 });
-makLoadMaandOpties();
-document.querySelectorAll('input[name="makBron"]').forEach(el=>{
-  el.addEventListener('change', verversMarkering);
-});
-document.getElementById('makMaand').addEventListener('change', verversMarkering);
 // ---------- Jaarkeuze (Overzicht/DNO en Facturen hebben elk hun eigen jaartal) ----------
 function laadJaarOpties(selectId, jaarVeld){
   const sel = document.getElementById(selectId);
