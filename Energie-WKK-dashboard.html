@@ -3,6 +3,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Energie &amp; WKK dashboard</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#6d747a">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%23f3efe6' stroke='%23bfbfbf' stroke-width='6'/%3E%3Crect x='86' y='356' width='84' height='60' rx='14' fill='%237AB648'/%3E%3Crect x='214' y='326' width='84' height='90' rx='14' fill='%237AB648'/%3E%3Crect x='342' y='296' width='84' height='120' rx='14' fill='%237AB648'/%3E%3Cpolygon points='290,64 170,200 245,200 215,280 345,130 265,130' fill='%234a2a6b'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' fill='%23f3efe6'/%3E%3Crect x='86' y='356' width='84' height='60' rx='14' fill='%237AB648'/%3E%3Crect x='214' y='326' width='84' height='90' rx='14' fill='%237AB648'/%3E%3Crect x='342' y='296' width='84' height='120' rx='14' fill='%237AB648'/%3E%3Cpolygon points='290,64 170,200 245,200 215,280 345,130 265,130' fill='%234a2a6b'/%3E%3C/svg%3E">
 <style>
@@ -413,6 +415,58 @@
   .th-maand{padding:2px 5px 2px 0;gap:0;}
   .th-maand input{font-size:14px !important;padding:6px 0 !important;}
   #tbody .eur-teken, #tbody250 .eur-teken, #tbodyFact .eur-teken{color:#000;font-weight:400;}
+  /* Eén grote maandtabel (Locatie 207 + 250) */
+  #tbody td.lbl{background:var(--wit-gebroken) !important;vertical-align:middle;text-align:left;padding:6px 12px;white-space:nowrap;color:#000 !important;font-weight:400;}
+  #tbody td.lbl-loc{font-weight:700;}
+  #tbody td.lbl.herhaal{color:#a3a3a3 !important;}
+  #tbody td.naam:not(.lbl){font-weight:400;}
+  #tbody td.lbl-loc, #tbody td.lbl-grp{cursor:pointer;}
+  #tbody td.lbl-loc:hover, #tbody td.lbl-grp:hover{filter:brightness(.93);}
+  .kop-x{width:20px;height:20px;border-radius:50%;border:none;background:#1B5EBE;color:#fff;font-size:11px;line-height:1;cursor:pointer;margin-right:8px;vertical-align:middle;padding:0;}
+  .kop-x:hover{filter:brightness(1.15);}
+  #tbody tr.sec-start td{border-top:3px solid var(--cel-rand-sterk);}
+  #tbody tr.grp-start td{border-top:1px solid var(--cel-rand-sterk);}
+  #tbody td{cursor:default;}
+  #tbody td:not(.naam){min-width:96px;}
+  #theadLoc207 th{padding:8px 12px;text-align:right;font-size:15px;font-weight:700;}
+  #theadLoc207 th.th-hoek{text-align:left;background:var(--kop-grijs);}
+  #theadLoc207 th.th-mnd{cursor:pointer;}
+  #theadLoc207 th.th-mnd:hover{filter:brightness(.95);}
+  #theadLoc207 th.nu{background:#fff3b0 !important;}
+  .popup-loc{background:#d3d3d3;font-weight:800;padding:6px 10px;text-align:left;}
+  /* Zelfde voor Facturen */
+  #tbodyFact td.lbl{background:var(--wit-gebroken) !important;vertical-align:middle;text-align:left;padding:6px 12px;white-space:nowrap;color:#000 !important;font-weight:400;}
+  #tbodyFact td.lbl-loc{font-weight:700;}
+  #tbodyFact td.lbl.herhaal{color:#a3a3a3 !important;}
+  #tbodyFact td.naam:not(.lbl){font-weight:400;}
+  #tbodyFact td.lbl-loc, #tbodyFact td.lbl-grp{cursor:pointer;}
+  #tbodyFact td.lbl-loc:hover, #tbodyFact td.lbl-grp:hover{filter:brightness(.93);}
+  .kop-x{width:20px;height:20px;border-radius:50%;border:none;background:#1B5EBE;color:#fff;font-size:11px;line-height:1;cursor:pointer;margin-right:8px;vertical-align:middle;padding:0;}
+  .kop-x:hover{filter:brightness(1.15);}
+  #tbodyFact tr.sec-start td{border-top:3px solid var(--cel-rand-sterk);}
+  #tbodyFact tr.grp-start td{border-top:1px solid var(--cel-rand-sterk);}
+  #tbodyFact td{cursor:default;}
+  #tbodyFact td:not(.naam){min-width:96px;}
+  #theadFact th{padding:8px 12px;text-align:right;font-size:15px;font-weight:700;}
+  #theadFact th.th-hoek{text-align:left;background:var(--kop-grijs);}
+  #theadFact th.th-mnd{cursor:pointer;}
+  #theadFact th.th-mnd:hover{filter:brightness(.95);}
+  #theadFact th.nu{background:#fff3b0 !important;}
+  .popup-loc{background:#d3d3d3;font-weight:800;padding:6px 10px;text-align:left;}
+  #tbodyFact td.vol{color:#555 !important;font-style:italic;}
+  /* Berekende prijzen: eerste kolom breder, tekst blijft binnen de kolom */
+  #theadFactPrijzen th.th-sticky, #tbodyFactPrijzen td.naam{width:250px;min-width:250px;white-space:normal;}
+  #tbodyFactPrijzen td.naam .tt{white-space:normal;}
+  /* Kaderstijl zoals het voorbeeld: gekleurde rand, schaduw, donkere cellijnen */
+  .accordion-item{border-top:5px solid var(--accent);border-bottom:5px solid var(--roze-merk);border-left:5px solid var(--groen-merk);border-right:5px solid var(--groen-merk);box-shadow:0 10px 26px rgba(0,0,0,.40);border-radius:6px;}
+  #overzicht .accordion-inhoud > .panel, #facturen .accordion-inhoud > .panel{border:none;box-shadow:none;background:none;padding:0;margin:0;}
+  #overzicht .accordion-inhoud, #facturen .accordion-inhoud{padding:12px;}
+  #tbody td, #tbodyFact td, #theadLoc207 th, #theadFact th{border:1px solid #4d4d4d;}
+  #tbody tr.sec-start td{border-top:2px solid #2b2b2b;}
+  #tbody tr.grp-start td{border-top:1px solid #2b2b2b;}
+  #tbody td.th-totaal:not(.samen), #tbodyFact td.th-totaal{background:#e6f4ea !important;font-weight:700;}
+  #theadLoc207 th.th-eind, #theadFact th.th-eind{background:var(--donkergroen) !important;color:#fff !important;font-weight:700;}
+  #tbodyFact tr.eind-totaal-rij td{background:#e6f4ea;}
   /* Cijfers zwart */
   #tbody td:not(.naam), #tbody250 td:not(.naam), #tbodyFact td:not(.naam),
   #tbody td input, #tbody250 td input, #tbodyFact td input,
@@ -515,6 +569,9 @@
   .tt.tt-formule:hover::after{
     width:340px;font-size:13.5px;padding:11px 14px;
   }
+  /* Uitleg bij de muis: wit vlak, zwarte letters, past altijd binnen het scherm (boven of onder de regel) */
+  .tt:hover::after, .tt:hover::before, .tt.tt-formule:hover::after{display:none !important;content:none !important;}
+  #ttBox{position:fixed;z-index:9999;max-width:380px;background:#fff;color:#000;border:1px solid #8c9299;border-radius:8px;padding:10px 14px;font-size:14.5px;font-weight:400;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.35);pointer-events:none;display:none;}
   .jaar-kiezer-inline.klein{margin-bottom:10px;}
   .weergave-toggle{display:inline-flex;border:1px solid var(--rand);border-radius:7px;overflow:hidden;}
   .weergave-optie{background:var(--wit-gebroken);border:none;padding:7px 12px;font-size:12.5px;font-weight:600;color:var(--sub);cursor:pointer;}
@@ -593,26 +650,13 @@
       <button class="actie secundair" id="alleGroepenToggle" type="button" style="margin-left:14px;display:none;">Alles uitklappen</button>
     </div>
     <div class="accordion-item open">
-      <button class="accordion-titel" type="button">Locatie 207 &mdash; Maandoverzicht (met WKK) <span class="accordion-pijl">&#9656;</span></button>
+      <button class="accordion-titel" type="button">Maandoverzicht &mdash; Locatie 207 &amp; 250 <span class="accordion-pijl">&#9656;</span></button>
       <div class="accordion-inhoud">
         <div class="panel">
           <div class="tafel-scroll tafel-transposed">
             <table>
               <thead id="theadLoc207"></thead>
               <tbody id="tbody"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="accordion-item open">
-      <button class="accordion-titel" type="button">Locatie 250 &mdash; Maandoverzicht (zonder WKK) <span class="accordion-pijl">&#9656;</span></button>
-      <div class="accordion-inhoud">
-        <div class="panel">
-          <div class="tafel-scroll tafel-transposed">
-            <table>
-              <thead id="theadLoc250"></thead>
-              <tbody id="tbody250"></tbody>
             </table>
           </div>
         </div>
@@ -1170,7 +1214,7 @@
       </div>
     </div>
   </div>
-  <footer id="versieFooter">Alles wordt automatisch opgeslagen in je browser. Gegevens blijven lokaal. &mdash; Versie: 22 november 2026, 22:00</footer>
+  <footer id="versieFooter">Alles wordt automatisch opgeslagen in je browser. Gegevens blijven lokaal. &mdash; Versie: 3 december 2026, 18:00</footer>
 </div>
 </div>
 <script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-app-compat.js"></script>
@@ -1716,7 +1760,7 @@ function bereken250(m){
 }
 // ---------- Maandenfilter (kolommen per maand aan/uit, alleen op dit apparaat onthouden) ----------
 const MAAND_FILTER_SLEUTEL = 'energie-wkk-maandfilter';
-const MAAND_FILTER_TABELLEN = ['theadLoc207','theadLoc250','theadFact','theadRvo207','theadWkkKost'];
+const MAAND_FILTER_TABELLEN = ['theadLoc207','theadFact','theadFactCategorie','theadFactCategoriePct','theadFactPrijzen','theadRvo207','theadWkkKost'];
 // Opent altijd met de laatste 5 ingevulde maanden + 1 nog niet ingevulde maand (6 maanden in totaal).
 function zetStandaardMaandFilter(){
   let laatste = -1;
@@ -1766,7 +1810,9 @@ document.addEventListener('click', e=>{
   document.querySelectorAll('.maand-dd-lijst').forEach(l=> l.style.display='none');
 });
 function pasMaandFilterToe(){
+  try{ renderTable(); renderTableFact(); }catch(e){ console.error(e); }
   MAAND_FILTER_TABELLEN.forEach(id=>{
+    if(id==='theadLoc207' || id==='theadFact') return; // deze tabellen tekenen zichzelf
     const thead = document.getElementById(id);
     if(!thead) return;
     const table = thead.closest('table');
@@ -1890,8 +1936,6 @@ function bouwMaandFilterBalken(){
 bouwMaandFilterBalken();
 // ---------- Maand-invoerscherm (popup): invullen gebeurt alleen hier, de tabel zelf is alleen-lezen ----------
 const POPUP_TABELLEN = [
-  {tabel:'207',  thead:'theadLoc207', tbody:'tbody'},
-  {tabel:'250',  thead:'theadLoc250', tbody:'tbody250'},
   {tabel:'fact', thead:'theadFact',   tbody:'tbodyFact'}
 ];
 function popupConfig(tabel){
@@ -1934,59 +1978,60 @@ function sluitMaandPopup(){
   const el = document.getElementById('maandPopup');
   if(el) el.remove();
 }
-function openMaandPopup(tabel, i, focusKey, modus){
+function openMaandPopup(tabel, i, focusKey){
   sluitMaandPopup();
-  const cfg = popupConfig(tabel);
-  const m = cfg.maanden[i];
-  if(!m) return;
-  if(tabel==='207'){
-    // WKK gas is een berekende waarde (productie ÷ factor), maar MPS/Agro willen hem wel weten
-    const gasGroep = cfg.groepen.find(g=>g.titel==='Gas');
-    if(gasGroep) gasGroep.velden.push({key:'wkkgas', label:'WKK gas (m³)', soort:'dz', berekend:true});
-  }
-  if(tabel!=='fact'){
-    // Velden die nodig zijn voor MPS / AgroEnergy krijgen een blauwe tag
-    const mpsK = (makVeldenPerBron.mps[tabel]||[]), agroK = (makVeldenPerBron.agro[tabel]||[]);
-    cfg.groepen.forEach(g=> g.velden.forEach(v=>{
-      const inMps = mpsK.includes(v.key), inAgro = agroK.includes(v.key);
-      if(inMps || inAgro) v.label += ' <span class="popup-tag">' + [inMps?'MPS':'', inAgro?'Agro':''].filter(Boolean).join(' + ') + '</span>';
-    }));
-  }
-  if(modus==='bron'){
-    // Blauwe stip: alleen de velden die nodig zijn voor MPS en AgroEnergy
-    const mpsK = (makVeldenPerBron.mps[tabel]||[]), agroK = (makVeldenPerBron.agro[tabel]||[]);
-    const alle = [];
-    cfg.groepen.forEach(g=> g.velden.forEach(v=>{
-      const inMps = mpsK.includes(v.key), inAgro = agroK.includes(v.key);
-      if(inMps || inAgro) alle.push({key:v.key, label:v.label + ' <span class="popup-tag">' + [inMps?'MPS':'', inAgro?'Agro':''].filter(Boolean).join(' + ') + '</span>', soort:v.soort});
-    }));
-    cfg.groepen = [{titel:'MPS & AgroEnergy', velden:alle}];
-    cfg.titelTabel += ' (MPS / Agro)';
-  }
-  const vorige = i>0 ? cfg.maanden[i-1] : (cfg.vorigJaarMaanden ? cfg.vorigJaarMaanden[cfg.vorigJaarMaanden.length-1] : null);
-  const vorigeNaam = i>0 ? cfg.maanden[i-1].naam : (vorige ? vorige.naam + ' ' + (+cfg.jaar-1) : '');
+  const lijst = tabel==='beide' ? ['207','250'] : [tabel];
+  const bronnen = [];
+  lijst.forEach(t=>{
+    const cfg = popupConfig(t);
+    const m = cfg.maanden[i];
+    if(!m) return;
+    if(t==='207'){
+      // WKK gas is een berekende waarde (productie ÷ factor), maar Agro wil hem wel weten
+      const gasGroep = cfg.groepen.find(g=>g.titel==='Gas');
+      if(gasGroep) gasGroep.velden.push({key:'wkkgas', label:'WKK gas (m³)', soort:'dz', berekend:true});
+    }
+    if(t!=='fact'){
+      // Velden die nodig zijn voor MPS / AgroEnergy krijgen een blauwe tag
+      const mpsK = (makVeldenPerBron.mps[t]||[]), agroK = (makVeldenPerBron.agro[t]||[]);
+      cfg.groepen.forEach(g=> g.velden.forEach(v=>{
+        const inMps = mpsK.includes(v.key), inAgro = agroK.includes(v.key);
+        if(inMps || inAgro) v.label += ' <span class="popup-tag">' + [inMps?'MPS':'', inAgro?'Agro':''].filter(Boolean).join(' + ') + '</span>';
+      }));
+    }
+    const vorige = i>0 ? cfg.maanden[i-1] : (cfg.vorigJaarMaanden ? cfg.vorigJaarMaanden[cfg.vorigJaarMaanden.length-1] : null);
+    const vorigeNaam = i>0 ? cfg.maanden[i-1].naam : (vorige ? vorige.naam + ' ' + (+cfg.jaar-1) : '');
+    bronnen.push({t, cfg, m, vorige, vorigeNaam});
+  });
+  if(!bronnen.length) return;
+  const b0 = bronnen[0];
+  const veelBronnen = tabel==='beide';
   let rijen = '';
-  cfg.groepen.forEach(g=>{
-    rijen += `<tr><td colspan="3" class="popup-groep">${g.titel}</td></tr>`;
-    g.velden.forEach(v=>{
-      if(v.berekend){
-        const vorigWkk = vorige ? bereken(vorige).wkkgas : null;
-        rijen += `<tr><td class="popup-naam">${v.label} <span class="popup-calc-tag">berekend</span></td>`
-          + `<td class="popup-vorig">${vorigWkk!==null ? popupFormat('dz', vorigWkk) : '&ndash;'}</td>`
-          + `<td class="popup-in popup-calc" id="popupWkkgas"></td></tr>`;
-        return;
-      }
-      const cls = v.soort==='dz' ? 'dz-invoer' : 'euro2-invoer';
-      rijen += `<tr><td class="popup-naam">${v.label}</td>`
-        + `<td class="popup-vorig">${vorige ? popupFormat(v.soort, vorige[v.key]) : '&ndash;'}</td>`
-        + `<td class="popup-in"><input type="text" inputmode="decimal" class="${cls}" data-key="${v.key}" data-soort="${v.soort}" value="${popupFormat(v.soort, m[v.key])}"></td></tr>`;
+  bronnen.forEach(b=>{
+    if(veelBronnen) rijen += `<tr><td colspan="3" class="popup-loc">${b.cfg.titelTabel}</td></tr>`;
+    b.cfg.groepen.forEach(g=>{
+      rijen += `<tr><td colspan="3" class="popup-groep">${g.titel}</td></tr>`;
+      g.velden.forEach(v=>{
+        if(v.berekend){
+          const vorigWkk = b.vorige ? bereken(b.vorige).wkkgas : null;
+          rijen += `<tr><td class="popup-naam">${v.label} <span class="popup-calc-tag">berekend</span></td>`
+            + `<td class="popup-vorig">${vorigWkk!==null ? popupFormat('dz', vorigWkk) : '&ndash;'}</td>`
+            + `<td class="popup-in popup-calc" id="popupWkkgas"></td></tr>`;
+          return;
+        }
+        const cls = v.soort==='dz' ? 'dz-invoer' : 'euro2-invoer';
+        rijen += `<tr><td class="popup-naam">${v.label}</td>`
+          + `<td class="popup-vorig">${b.vorige ? popupFormat(v.soort, b.vorige[v.key]) : '&ndash;'}</td>`
+          + `<td class="popup-in"><input type="text" inputmode="decimal" class="${cls}" data-key="${b.t}|${v.key}" data-soort="${v.soort}" value="${popupFormat(v.soort, b.m[v.key])}"></td></tr>`;
+      });
     });
   });
+  const titel = veelBronnen ? `${b0.m.naam} ${b0.cfg.jaar} &mdash; Locatie 207 &amp; 250` : `${b0.m.naam} ${b0.cfg.jaar} &mdash; ${b0.cfg.titelTabel}`;
   const overlay = document.createElement('div');
   overlay.id = 'maandPopup';
   overlay.innerHTML = `<div class="popup-doos" role="dialog" aria-label="Maand invullen">
-    <h2>${m.naam} ${cfg.jaar} &mdash; ${cfg.titelTabel}</h2>
-    <div class="popup-scroll"><table class="popup-tabel"><thead><tr><th style="text-align:left;">Omschrijving</th><th>${vorigeNaam || 'Vorige maand'}</th><th>${m.naam}</th></tr></thead><tbody>${rijen}</tbody></table></div>
+    <h2>${titel}</h2>
+    <div class="popup-scroll"><table class="popup-tabel"><thead><tr><th style="text-align:left;">Omschrijving</th><th>${b0.vorigeNaam || 'Vorige maand'}</th><th>${b0.m.naam}</th></tr></thead><tbody>${rijen}</tbody></table></div>
     <div class="popup-knoppen"><button type="button" class="actie secundair" id="popupAnnuleren">Annuleren</button><button type="button" class="actie" id="popupOpslaan">Opslaan</button></div>
   </div>`;
   document.body.appendChild(overlay);
@@ -2003,7 +2048,7 @@ function openMaandPopup(tabel, i, focusKey, modus){
     });
   });
   const wkkCel = document.getElementById('popupWkkgas');
-  const prodInp = inputs.find(x=>x.getAttribute('data-key')==='prod');
+  const prodInp = inputs.find(x=>x.getAttribute('data-key')==='207|prod');
   if(wkkCel && prodInp){
     const upd = ()=>{
       const prod = parseDuizendtal(prodInp.value);
@@ -2016,8 +2061,10 @@ function openMaandPopup(tabel, i, focusKey, modus){
   document.getElementById('popupAnnuleren').addEventListener('click', sluitMaandPopup);
   document.getElementById('popupOpslaan').addEventListener('click', ()=>{
     inputs.forEach(inp=>{
+      const [t, key] = inp.getAttribute('data-key').split('|');
+      const b = bronnen.find(x=>x.t===t);
       const soort = inp.getAttribute('data-soort');
-      m[inp.getAttribute('data-key')] = soort==='dz' ? parseDuizendtal(inp.value) : parseEuroDec(inp.value);
+      b.m[key] = soort==='dz' ? parseDuizendtal(inp.value) : parseEuroDec(inp.value);
     });
     sluitMaandPopup();
     render();
@@ -2026,15 +2073,10 @@ function openMaandPopup(tabel, i, focusKey, modus){
   if(start) start.focus();
 }
 document.addEventListener('keydown', e=>{ if(e.key==='Escape') sluitMaandPopup(); });
-// Invullen kan alleen via de stippen in de maandkop: blauw = MPS/AgroEnergy-velden, groen = alle invoervelden.
-POPUP_TABELLEN.forEach(c=>{
-  document.getElementById(c.thead).addEventListener('click', e=>{
-    if(state.overzichtWeergave==='jaar' && c.tabel!=='fact') return;
-    if(state.factWeergave==='jaar' && c.tabel==='fact') return;
-    const th = e.target.closest('th');
-    const naamInput = th && th.querySelector('input[data-f="naam"]');
-    if(naamInput) openMaandPopup(c.tabel, +naamInput.getAttribute('data-i'));
-  });
+document.getElementById('theadLoc207').addEventListener('click', e=>{
+  if(state.overzichtWeergave==='jaar') return;
+  const th = e.target.closest('th[data-mi]');
+  if(th) openMaandPopup('beide', +th.getAttribute('data-mi'));
 });
 function nullenAlsStreepje(){
   document.querySelectorAll('#tbody td:not(.naam), #tbody250 td:not(.naam)').forEach(td=>{
@@ -2059,6 +2101,27 @@ function maakInvoerAlleenLezen(){
     });
   });
 }
+// ---------- Uitleg-vlak (tooltip) dat altijd in beeld blijft ----------
+(function(){
+  const box = document.createElement('div');
+  box.id = 'ttBox';
+  document.body.appendChild(box);
+  const verberg = ()=>{ box.style.display = 'none'; };
+  document.addEventListener('mouseover', e=>{
+    const el = e.target.closest && e.target.closest('[data-tt]');
+    if(!el){ verberg(); return; }
+    box.textContent = el.getAttribute('data-tt');
+    box.style.display = 'block';
+    const r = el.getBoundingClientRect();
+    const bw = box.offsetWidth, bh = box.offsetHeight;
+    let top = r.bottom + 8;
+    if(top + bh > window.innerHeight - 8) top = Math.max(8, r.top - bh - 8); // niet genoeg ruimte onder: erboven
+    let left = Math.min(Math.max(8, r.left), window.innerWidth - bw - 8);
+    box.style.top = top + 'px';
+    box.style.left = left + 'px';
+  });
+  document.addEventListener('scroll', verberg, true);
+})();
 // ---------- Knop: volledig scherm aan/uit ----------
 (function(){
   const el = document.documentElement;
@@ -2085,7 +2148,6 @@ function render(){
   syncOverzichtWeergaveToggle();
   syncFactWeergaveToggle();
   renderTable();
-  renderTable250();
   renderTableFact();
   renderFactCategorieOverzicht();
   renderFactCategoriePercentage();
@@ -2227,103 +2289,91 @@ function totaalVoorVeld207(veld, maandenOverride){
   }
   return formatWaarde(v, veld.fmt);
 }
+var sorteerLoc = null, sorteerGrp = null; // klik op Locatie/Groep: alleen die regels tonen (nog een klik = terug)
 function renderTable(){
+  // Eén grote tabel: Locatie | Groep | Item, met de maanden in kolommen.
   const thead = document.getElementById('theadLoc207');
   const tbody = document.getElementById('tbody');
+  if(!thead || !tbody) return;
   const jaarWeergave = state.overzichtWeergave === 'jaar';
-  thead.closest('table').classList.toggle('tabel-compact', jaarWeergave);
-  const bs = maandenNu().map(bereken);
-  const jarenLijst = alleJarenSorted();
-  let headHtml = '<tr><th class="th-sticky th-hoek"></th>';
-  if(jaarWeergave){
-    jarenLijst.forEach(jaar=> headHtml += `<th class="th-totaal">${jaar}</th>`);
-  } else {
-    maandenNu().forEach((m,i)=>{
-      headHtml += `<th><div class="th-maand"><input data-f="naam" data-i="${i}" value="${m.naam}" readonly></div></th>`;
-    });
-    headHtml += '<th class="th-totaal">Totaal</th>';
+  const tabel = thead.closest('table');
+  tabel.classList.add('tabel-compact');
+  for(let el = tabel.parentElement; el && !el.classList.contains('tab-paneel'); el = el.parentElement){
+    if(el.classList.contains('accordion-item') || el.classList.contains('panel')) el.classList.add('smal');
   }
-  headHtml += '</tr>';
-  thead.innerHTML = headHtml;
-  const kolomAantal = 1 + (jaarWeergave ? jarenLijst.length : maandenNu().length + 1);
-  let bodyHtml = '';
-  // Staat precies 1 groep open? Dan worden de andere groepen even verborgen.
-  const openGroepen = groepenDefinitie207.filter(g=>!groepStatus[207][g.naam]);
-  const enkelOpen = openGroepen.length===1 ? openGroepen[0] : null;
-  const samenvatting = {Elektra:'inkoop', Gas:'gastot', Kosten:'netto', Draaiuren:'draaiuren'};
-  groepenDefinitie207.forEach((groep,gi)=>{
-    if(enkelOpen && groep!==enkelOpen) return;
-    const ingeklapt = !!groepStatus[207][groep.naam];
-    const pijl = ingeklapt ? '&#9656;' : '&#9662;';
-    let kopCellen = '<td></td>'.repeat(kolomAantal-1);
-    const sKey = samenvatting[groep.naam];
-    const sVeld = ingeklapt && sKey ? veldenDefinitie207.find(v=>v.key===sKey) : null;
-    if(sVeld){
-      kopCellen = '';
-      const somVan = lijst=> lijst.reduce((s,m)=> s + waarde207(sVeld.key, m, bereken(m)), 0);
-      const celSam = (v, extra)=> `<td class="samen${extra||''}${v<0?' neg':''}">${fmt(v,0)}</td>`;
-      if(jaarWeergave){
-        jarenLijst.forEach(jaar=>{ kopCellen += celSam(somVan(state.jaren[jaar].maanden), ' th-totaal'); });
-      } else {
-        maandenNu().forEach((m,i)=>{ kopCellen += celSam(waarde207(sVeld.key, m, bs[i])); });
-        kopCellen += celSam(somVan(maandenNu()), ' th-totaal');
-      }
-    }
-    const korteNaam = {inkoop:'KWH inkoop', gastot:'Gas totaal', netto:'Netto', draaiuren:'Draaiuren'};
-    const sLabel = sVeld ? `<span class="samen-naam">${korteNaam[sVeld.key]||sVeld.label}</span>` : '';
-    bodyHtml += `<tr class="groep-scheiding" data-groep="${groep.naam}" data-tabel="207"><td class="groep-label"><div class="gl-in"><span>${groep.naam||''}<span class="groep-pijl">${pijl}</span></span>${sLabel}</div></td>${kopCellen}</tr>`;
-    if(ingeklapt) return;
-    groep.velden.forEach(key=>{
-      const veld = veldenDefinitie207.find(v=>v.key===key);
-      const uitleg = uitlegVeld207[veld.key];
-      const labelHtml = uitleg ? `<span class="tt" data-tt="${uitleg}">${veld.label}</span>` : veld.label;
-      bodyHtml += `<tr><td class="naam">${labelHtml}</td>`;
-      if(jaarWeergave){
-        jarenLijst.forEach(jaar=>{
-          bodyHtml += `<td class="wit th-totaal">${totaalVoorVeld207(veld, state.jaren[jaar].maanden)}</td>`;
-        });
-      } else {
-        maandenNu().forEach((m,i)=>{
-          const b = bs[i];
-          if(veld.type==='geel'){
-            const isEuro = (veld.fmt||'').indexOf('euro')===0;
-            const heel = Math.round(waarde207(veld.key,m,b));
-            const input = `<input type="text" inputmode="numeric" class="dz-invoer${heel<0?' neg':''}" data-f="${veld.key}" data-i="${i}" value="${heel.toLocaleString('nl-NL')}">`;
-            bodyHtml += isEuro
-              ? `<td class="geel" data-veld="${veld.key}" data-mi="${i}"><div class="euro-invoer"><span class="eur-teken">€</span>${input}</div></td>`
-              : `<td class="geel" data-veld="${veld.key}" data-mi="${i}">${input}</td>`;
-          } else {
-            const v = waarde207(veld.key,m,b);
-            const negCls = (veld.key==='netto' && v<0) ? 'neg' : '';
-            bodyHtml += `<td class="${veld.type} ${negCls}" data-veld="${veld.key}" data-mi="${i}">${formatWaarde(v, veld.fmt)}</td>`;
-          }
-        });
-        bodyHtml += `<td class="wit th-totaal">${totaalVoorVeld207(veld)}</td>`;
-      }
-      bodyHtml += '</tr>';
+  const m207 = maandenNu(), m250 = maanden250Nu();
+  const bs207 = m207.map(bereken), bs250 = m250.map(bereken250);
+  const jarenLijst = alleJarenSorted();
+  const zichtbaar = m207.map((_,i)=>i).filter(i=>maandZichtbaar[i]);
+  const nu = new Date().getMonth();
+  const wisKnop = (w, tekst)=> `<button type="button" class="kop-x" data-wis="${w}" title="Terug naar alles">✕</button>`;
+  let kop = '<tr><th class="th-sticky th-hoek">' + (sorteerLoc ? wisKnop('loc') : '') + 'Locatie</th>'
+          + '<th class="th-sticky th-hoek">' + (sorteerGrp ? wisKnop('grp') : '') + 'Groep</th><th class="th-sticky th-hoek">Item</th>';
+  if(jaarWeergave){
+    jarenLijst.forEach(j=>{ kop += `<th class="th-totaal">${j}</th>`; });
+  } else {
+    zichtbaar.forEach(i=>{ kop += `<th class="th-mnd${i===nu?' nu':''}" data-mi="${i}" title="Klik om deze maand in te vullen">${m207[i].naam}</th>`; });
+    kop += '<th class="th-totaal th-eind">Totaal</th>';
+  }
+  thead.innerHTML = kop + '</tr>';
+  const secties = [
+    {loc:'Locatie 207', t:'207', groepen:groepenDefinitie207, defs:veldenDefinitie207},
+    {loc:'Locatie 250', t:'250', groepen:groepenDefinitie250, defs:veldenDefinitie250}
+  ];
+  const samenKeys = {'207':{Elektra:'inkoop', Gas:'gastot', Kosten:'netto', Draaiuren:'draaiuren'}, '250':{Gas:'gas', Elektra:'elektra'}};
+  let html = '';
+  secties.forEach(sec=>{
+    if(sorteerLoc && sec.loc!==sorteerLoc) return;
+    let eersteSec = true;
+    sec.groepen.forEach(g=>{
+      if(sorteerGrp && g.naam!==sorteerGrp) return;
+      // Zonder gekozen groep: 1 samenvattende regel per groep. Met gekozen groep: alle items.
+      const regelsVanGroep = sorteerGrp ? g.velden : [samenKeys[sec.t][g.naam] || g.velden[0]];
+      regelsVanGroep.forEach((key,vi)=>{
+        const veld = sec.defs.find(v=>v.key===key);
+        const uitleg = sec.t==='207' ? uitlegVeld207[key] : uitlegVeld250[key];
+        const labelHtml = uitleg ? `<span class="tt" data-tt="${uitleg}">${veld.label}</span>` : veld.label;
+        const cls = ((eersteSec ? 'sec-start ' : '') + (vi===0 ? 'grp-start' : '')).trim();
+        html += `<tr${cls ? ` class="${cls}"` : ''}>`;
+        html += `<td class="naam lbl lbl-loc" data-loc="${sec.loc}" title="Klik om alleen ${sec.loc} te tonen">${sec.loc}</td>`;
+        html += `<td class="naam lbl lbl-grp${vi>0 ? ' herhaal' : ''}" data-grp="${g.naam}" title="${sorteerGrp ? `Klik om alle groepen weer te tonen` : `Klik om de items van ${g.naam} te zien`}">${g.naam}</td>`;
+        html += `<td class="naam">${labelHtml}</td>`;
+        eersteSec = false;
+        if(jaarWeergave){
+          jarenLijst.forEach(jaar=>{
+            const lst = sec.t==='207' ? state.jaren[jaar].maanden : state.jaren[jaar].maanden250;
+            html += `<td class="wit th-totaal">${sec.t==='207' ? totaalVoorVeld207(veld, lst) : totaalVoorVeld250(veld, lst)}</td>`;
+          });
+        } else {
+          zichtbaar.forEach(i=>{
+            const v = sec.t==='207' ? waarde207(key, m207[i], bs207[i]) : waarde250(key, m250[i], bs250[i]);
+            const negCls = (key==='netto' && v<0) ? ' neg' : '';
+            html += `<td class="${veld.type}${negCls}">${formatWaarde(v, veld.fmt)}</td>`;
+          });
+          html += `<td class="wit th-totaal">${sec.t==='207' ? totaalVoorVeld207(veld) : totaalVoorVeld250(veld)}</td>`;
+        }
+        html += '</tr>';
+      });
     });
   });
-  tbody.innerHTML = bodyHtml;
-  tbody.querySelectorAll('input').forEach(inp=> inp.addEventListener('change', onCellChange));
-  tbody.querySelectorAll('.dz-invoer').forEach(el=>{
-    el.addEventListener('focus', ()=>{ el.value = el.value.replace(/\./g,''); });
-    el.addEventListener('blur', ()=> formatDuizendtalCel(el));
-  });
-  tbody.querySelectorAll('tr.groep-scheiding').forEach(tr=>{
-    tr.addEventListener('click', ()=>{
-      const naam = tr.getAttribute('data-groep');
-      const tabel = tr.getAttribute('data-tabel');
-      const wordtOpen = !!groepStatus[tabel][naam];
-      if(tabel==='207' && wordtOpen){
-        // maar 1 groep tegelijk open: de andere klappen dicht
-        groepenDefinitie207.forEach(g=>{ groepStatus[207][g.naam] = true; });
-      }
-      groepStatus[tabel][naam] = !groepStatus[tabel][naam];
-      render();
-    });
-  });
-  koppelPijltjesNavigatie(tbody, ()=>document.getElementById('tbody250'), ()=>null);
+  if(!html) html = `<tr><td class="naam" colspan="${3 + (jaarWeergave ? jarenLijst.length : zichtbaar.length + 1)}">Geen regels voor deze combinatie.</td></tr>`;
+  tbody.innerHTML = html;
+  nullenAlsStreepje();
 }
+document.getElementById('tbody').addEventListener('click', e=>{
+  const td = e.target.closest('td.lbl');
+  if(!td) return;
+  if(td.hasAttribute('data-loc')){ const w = td.getAttribute('data-loc'); sorteerLoc = (sorteerLoc===w) ? null : w; }
+  else if(td.hasAttribute('data-grp')){ const w = td.getAttribute('data-grp'); sorteerGrp = (sorteerGrp===w) ? null : w; }
+  else return;
+  renderTable();
+});
+document.getElementById('theadLoc207').addEventListener('click', e=>{
+  const b = e.target.closest('button[data-wis]');
+  if(!b) return;
+  if(b.getAttribute('data-wis')==='loc') sorteerLoc = null; else sorteerGrp = null;
+  renderTable();
+});
 function pijltjesRijen(tbody){
   return Array.from(tbody.querySelectorAll('tr')).filter(r=>!r.classList.contains('groep-scheiding'));
 }
@@ -2646,129 +2696,118 @@ function rijHtmlFact(trAttrs, td0, waarden, jaarWaarde, dec){
     html += `<td class="${negCls}">${euroFact(v,dec)}</td>`;
   });
   const jaarNegCls = jaarWaarde<0 ? 'neg' : '';
-  html += `<td class="th-totaal ${jaarNegCls}">${euroFact(jaarWaarde,0)}</td></tr>`;
+  html += `<td class="th-totaal ${jaarNegCls}">${euroFact(jaarWaarde, dec>=3 ? dec : 0)}</td></tr>`;
   return html;
 }
+var sorteerFactHoofd = null, sorteerFactSub = null; // klik op rubriek/leverancier: alleen die regels tonen
 function renderTableFact(){
+  // Eén grote tabel: Rubriek | Leverancier | Item, met de maanden in kolommen.
   const thead = document.getElementById('theadFact');
   const tbody = document.getElementById('tbodyFact');
+  if(!thead || !tbody) return;
   const jaarWeergave = state.factWeergave === 'jaar';
-  thead.closest('table').classList.toggle('tabel-compact', jaarWeergave);
+  const tabel = thead.closest('table');
+  tabel.classList.add('tabel-compact');
+  for(let el = tabel.parentElement; el && !el.classList.contains('tab-paneel'); el = el.parentElement){
+    if(el.classList.contains('accordion-item') || el.classList.contains('panel')) el.classList.add('smal');
+  }
   const maanden = maandenFactNu();
   const jarenLijst = alleJarenSorted();
-  let headHtml = '<tr><th class="th-sticky th-hoek"></th>';
+  const zichtbaar = maanden.map((_,i)=>i).filter(i=>maandZichtbaar[i]);
+  const nu = new Date().getMonth();
+  const wisKnop = w => `<button type="button" class="kop-x" data-wis="${w}" title="Terug naar alles">✕</button>`;
+  let kop = '<tr><th class="th-sticky th-hoek">' + (sorteerFactHoofd ? wisKnop('hoofd') : '') + 'Rubriek</th>'
+          + '<th class="th-sticky th-hoek">' + (sorteerFactSub ? wisKnop('sub') : '') + 'Leverancier</th>'
+          + '<th class="th-sticky th-hoek">Item</th>';
   if(jaarWeergave){
-    jarenLijst.forEach(jaar=> headHtml += `<th class="th-totaal">${jaar}</th>`);
+    jarenLijst.forEach(j=>{ kop += `<th class="th-totaal">${j}</th>`; });
   } else {
-    maanden.forEach((m,i)=>{
-      headHtml += `<th><div class="th-maand"><input data-f="naam" data-i="${i}" value="${m.naam}" readonly></div></th>`;
-    });
-    headHtml += '<th class="th-totaal">Totaal</th>';
+    zichtbaar.forEach(i=>{ kop += `<th class="th-mnd${i===nu?' nu':''}" data-mi="${i}" title="Klik om deze maand in te vullen">${maanden[i].naam}</th>`; });
+    kop += '<th class="th-totaal th-eind">Totaal</th>';
   }
-  headHtml += '</tr>';
-  thead.innerHTML = headHtml;
-  let bodyHtml = '';
-  const eindWaarden = (jaarWeergave ? jarenLijst : maanden).map(()=>0);
-  hoofdrubriekenFact.forEach(hoofd=>{
-    const hoofdIngeklapt = !!groepStatus.fact[hoofd.naam];
-    const hoofdPijl = hoofdIngeklapt ? '&#9656;' : '&#9662;';
-    const hoofdTd0 = `<td class="naam">${hoofd.naam}<span class="groep-pijl">${hoofdPijl}</span></td>`;
-    const hoofdAttrs = `class="groep-scheiding groep-totaal-rij" data-niveau="hoofd" data-sleutel="${hoofd.naam}"`;
-    if(jaarWeergave){
-      const hoofdWaarden = jarenLijst.map(jaar=> (state.jaren[jaar].facturen||[]).reduce((s,m)=> s + hoofdrubriekTotaalFact(hoofd, m), 0));
-      hoofdWaarden.forEach((v,i)=>{ eindWaarden[i] += v; });
-      let html = `<tr ${hoofdAttrs}>${hoofdTd0}`;
-      hoofdWaarden.forEach(v=>{ html += `<td class="wit th-totaal${v<0?' neg':''}">${euroFact(v,0)}</td>`; });
-      bodyHtml += html + '</tr>';
-    } else {
-      const hoofdWaarden = maanden.map(m=> hoofdrubriekTotaalFact(hoofd, m));
-      const hoofdJaar = hoofdWaarden.reduce((a,b)=>a+b,0);
-      hoofdWaarden.forEach((v,i)=>{ eindWaarden[i] += v; });
-      bodyHtml += rijHtmlFact(hoofdAttrs, hoofdTd0, hoofdWaarden, hoofdJaar);
-    }
-    if(!hoofdIngeklapt){
-      hoofd.subs.forEach(sub=>{
-        const subIngeklapt = !!groepStatus.factSub[sub.sleutel];
-        const subPijl = subIngeklapt ? '&#9656;' : '&#9662;';
-        const subTd0 = `<td class="naam" style="padding-left:14px;">${sub.naam}<span class="groep-pijl">${subPijl}</span></td>`;
-        const subAttrs = `class="groep-scheiding groep-totaal-rij sub-niveau" data-niveau="sub" data-sleutel="${sub.sleutel}"`;
-        if(jaarWeergave){
-          const subWaarden = jarenLijst.map(jaar=> (state.jaren[jaar].facturen||[]).reduce((s,m)=> s + subTotaalFact(sub, m), 0));
-          let html = `<tr ${subAttrs}>${subTd0}`;
-          subWaarden.forEach(v=>{ html += `<td class="wit th-totaal${v<0?' neg':''}">${euroFact(v,0)}</td>`; });
-          bodyHtml += html + '</tr>';
-        } else {
-          const subWaarden = maanden.map(m=> subTotaalFact(sub, m));
-          const subJaar = subWaarden.reduce((a,b)=>a+b,0);
-          bodyHtml += rijHtmlFact(subAttrs, subTd0, subWaarden, subJaar);
-        }
-        if(!subIngeklapt){
-          subVeldenFactGesorteerd(sub).forEach(key=>{
-            const veld = veldDefFact(key);
-            const isVolume = veld.type==='volume';
-            bodyHtml += `<tr><td class="naam" style="padding-left:26px;">${veld.label}</td>`;
-            if(jaarWeergave){
-              jarenLijst.forEach(jaar=>{
-                const v = totaalVoorVeldFact(veld, state.jaren[jaar].facturen);
-                const cel = isVolume ? (v ? fmt(v,0) : '<span class="leeg">—</span>') : euroFact(v,0);
-                bodyHtml += `<td class="wit th-totaal">${cel}</td>`;
-              });
-            } else {
-              maanden.forEach((m,i)=>{
-                if(isVolume){
-                  const heel = Math.round(waardeFact(veld.key,m));
-                  const input = `<input type="text" inputmode="numeric" class="dz-invoer${heel<0?' neg':''}" data-f="${veld.key}" data-i="${i}" value="${heel ? heel.toLocaleString('nl-NL') : '—'}">`;
-                  bodyHtml += `<td class="geel-licht" data-veld="${veld.key}" data-mi="${i}">${input}</td>`;
-                } else {
-                  const ruw = waardeFact(veld.key,m);
-                  const weergave = ruw ? ruw.toLocaleString('nl-NL',{minimumFractionDigits:2,maximumFractionDigits:2}) : '—';
-                  const input = `<input type="text" inputmode="decimal" class="euro2-invoer${ruw<0?' neg':''}" data-f="${veld.key}" data-i="${i}" value="${weergave}">`;
-                  bodyHtml += `<td class="geel" data-veld="${veld.key}" data-mi="${i}"><div class="euro-invoer"><span class="eur-teken">€</span>${input}</div></td>`;
-                }
-              });
-              const jaarTot = totaalVoorVeldFact(veld);
-              const jaarCel = isVolume ? (jaarTot ? fmt(jaarTot,0) : '<span class="leeg">—</span>') : euroFact(jaarTot,0);
-              bodyHtml += `<td class="wit th-totaal">${jaarCel}</td>`;
-            }
-            bodyHtml += '</tr>';
-          });
-        }
-      });
-    }
-  });
-  const eindTd0 = `<td class="naam">Totaal Facturen</td>`;
-  if(jaarWeergave){
-    let html = `<tr class="eind-totaal-rij">${eindTd0}`;
-    eindWaarden.forEach(v=>{ html += `<td class="th-totaal${v<0?' neg':''}">${euroFact(v,0)}</td>`; });
-    bodyHtml += html + '</tr>';
-  } else {
-    const eindJaar = eindWaarden.reduce((a,b)=>a+b,0);
-    bodyHtml += rijHtmlFact('class="eind-totaal-rij"', eindTd0, eindWaarden, eindJaar);
-  }
-  tbody.innerHTML = bodyHtml;
-  tbody.querySelectorAll('input').forEach(inp=> inp.addEventListener('change', onCellChangeFact));
-  tbody.querySelectorAll('.dz-invoer').forEach(el=>{
-    el.addEventListener('focus', ()=>{ el.value = el.value.replace(/\./g,''); });
-    el.addEventListener('blur', ()=> formatDuizendtalCel(el));
-  });
-  tbody.querySelectorAll('.euro2-invoer').forEach(el=>{
-    el.addEventListener('focus', ()=>{ el.value = el.value.replace(/\./g,''); el.select(); });
-    el.addEventListener('blur', ()=> formatEuro2Cel(el));
-  });
-  tbody.querySelectorAll('tr.groep-scheiding').forEach(tr=>{
-    tr.addEventListener('click', ()=>{
-      const niveau = tr.getAttribute('data-niveau');
-      const sleutel = tr.getAttribute('data-sleutel');
-      if(niveau==='hoofd'){
-        groepStatus.fact[sleutel] = !groepStatus.fact[sleutel];
+  thead.innerHTML = kop + '</tr>';
+  // Alle regels verzamelen (met het gekozen filter)
+  const regels = [];
+  hoofdrubriekenFact.forEach(h=>{
+    if(sorteerFactHoofd && h.naam!==sorteerFactHoofd) return;
+    h.subs.forEach(sub=>{
+      if(sorteerFactSub && sub.naam!==sorteerFactSub) return;
+      // Zonder gekozen leverancier: 1 samenvattende regel per leverancier. Met keuze: alle items.
+      if(sorteerFactSub){
+        subVeldenFactGesorteerd(sub).forEach(key=>{
+          const veld = veldDefFact(key);
+          if(veld) regels.push({h, sub, veld});
+        });
       } else {
-        groepStatus.factSub[sleutel] = !groepStatus.factSub[sleutel];
+        regels.push({h, sub, veld:null});
       }
-      render();
     });
   });
-  koppelPijltjesNavigatie(tbody, ()=>null, ()=>null);
+  const teken = (veld, v)=> !veld ? v : ((veld.type==='volume' || veld.geenTotaal) ? 0 : (veld.aftrek ? -Math.abs(v) : v));
+  const cel = (veld, v, dec)=> (veld && veld.type==='volume') ? (v ? fmt(v,0) : '<span class="leeg">—</span>') : euroFact(v, dec);
+  const kolommen = jaarWeergave ? jarenLijst.length : zichtbaar.length + 1;
+  const eind = new Array(kolommen).fill(0);
+  let html = '';
+  let vorig = null;
+  regels.forEach(r=>{
+    const nieuweHoofd = !vorig || vorig.h!==r.h;
+    const nieuweSub = nieuweHoofd || vorig.sub!==r.sub;
+    const cls = ((nieuweHoofd ? 'sec-start ' : '') + (nieuweSub ? 'grp-start' : '')).trim();
+    html += `<tr${cls ? ` class="${cls}"` : ''}>`
+      + `<td class="naam lbl lbl-loc" data-hoofd="${r.h.naam}" title="Klik om alleen ${r.h.naam} te tonen">${r.h.naam}</td>`
+      + `<td class="naam lbl lbl-grp${nieuweSub ? '' : ' herhaal'}" data-sub="${r.sub.naam}" title="${sorteerFactSub ? 'Klik om alle leveranciers weer te tonen' : 'Klik om de items van ' + r.sub.naam + ' te zien'}">${r.sub.naam}</td>`
+      + `<td class="naam${(r.veld && r.veld.type==='volume') ? ' vol' : ''}">${r.veld ? r.veld.label : 'Totaal'}</td>`;
+    if(jaarWeergave){
+      jarenLijst.forEach((jaar,ci)=>{
+        const lst = state.jaren[jaar].facturen || [];
+        const v = r.veld ? totaalVoorVeldFact(r.veld, lst) : lst.reduce((t,m)=> t + subTotaalFact(r.sub, m), 0);
+        eind[ci] += teken(r.veld, v);
+        html += `<td class="wit th-totaal">${cel(r.veld, v, 0)}</td>`;
+      });
+    } else {
+      zichtbaar.forEach((i,ci)=>{
+        const v = r.veld ? waardeFact(r.veld.key, maanden[i]) : subTotaalFact(r.sub, maanden[i]);
+        eind[ci] += teken(r.veld, v);
+        html += `<td class="${(r.veld && r.veld.type==='volume') ? 'geel-licht' : 'geel'}${v<0 ? ' neg' : ''}">${cel(r.veld, v, 2)}</td>`;
+      });
+      const tot = r.veld ? totaalVoorVeldFact(r.veld) : maanden.reduce((t,m)=> t + subTotaalFact(r.sub, m), 0);
+      eind[zichtbaar.length] += teken(r.veld, tot);
+      html += `<td class="wit th-totaal">${cel(r.veld, tot, 0)}</td>`;
+    }
+    html += '</tr>';
+    vorig = r;
+  });
+  if(regels.length){
+    html += `<tr class="eind-totaal-rij sec-start"><td class="naam" colspan="3">Totaal${(sorteerFactHoofd||sorteerFactSub) ? ' (gefilterd)' : ' Facturen'}</td>`;
+    eind.forEach((v,ci)=>{
+      const laatste = !jaarWeergave && ci===eind.length-1;
+      html += `<td class="th-totaal${v<0?' neg':''}">${euroFact(v, laatste || jaarWeergave ? 0 : 2)}</td>`;
+    });
+    html += '</tr>';
+  } else {
+    html = `<tr><td class="naam" colspan="${3 + kolommen}">Geen regels voor deze combinatie.</td></tr>`;
+  }
+  tbody.innerHTML = html;
 }
+document.getElementById('tbodyFact').addEventListener('click', e=>{
+  const td = e.target.closest('td.lbl');
+  if(!td) return;
+  if(td.hasAttribute('data-hoofd')){ const w = td.getAttribute('data-hoofd'); sorteerFactHoofd = (sorteerFactHoofd===w) ? null : w; }
+  else if(td.hasAttribute('data-sub')){ const w = td.getAttribute('data-sub'); sorteerFactSub = (sorteerFactSub===w) ? null : w; }
+  else return;
+  renderTableFact();
+});
+document.getElementById('theadFact').addEventListener('click', e=>{
+  const b = e.target.closest('button[data-wis]');
+  if(b){
+    if(b.getAttribute('data-wis')==='hoofd') sorteerFactHoofd = null; else sorteerFactSub = null;
+    renderTableFact();
+    return;
+  }
+  if(state.factWeergave==='jaar') return;
+  const th = e.target.closest('th[data-mi]');
+  if(th) openMaandPopup('fact', +th.getAttribute('data-mi'));
+});
 function parseEuroDec(v){
   const s = String(v).trim();
   if(!s) return 0;
@@ -2808,6 +2847,27 @@ function renderFactCategorieOverzicht(){
   const tbody = document.getElementById('tbodyFactCategorie');
   if(!thead || !tbody) return;
   const maanden = maandenFactNu();
+  const jaarWeergave = state.factWeergave === 'jaar';
+  thead.closest('table').classList.toggle('tabel-compact', jaarWeergave);
+  if(jaarWeergave){
+    // Jaartotaal-weergave: per jaar 1 kolom, net als bij de tabel hierboven
+    const jaren = alleJarenSorted();
+    thead.innerHTML = '<tr><th class="th-sticky th-hoek"></th>' + jaren.map(j=>`<th class="th-totaal">${j}</th>`).join('') + '</tr>';
+    let html = '';
+    const eind = jaren.map(()=>0);
+    FACT_CATEGORIEEN.forEach(categorie=>{
+      html += `<tr class="rubriek-rij"><td class="naam">${categorie}</td>`;
+      jaren.forEach((j,ci)=>{
+        const v = (state.jaren[j].facturen||[]).reduce((t,m)=> t + categorieTotaalFact(categorie, m), 0);
+        eind[ci] += v;
+        html += `<td class="wit th-totaal${v<0?' neg':''}">${euroFact(v,0)}</td>`;
+      });
+      html += '</tr>';
+    });
+    html += '<tr class="eind-totaal-rij"><td class="naam">Totaal</td>' + eind.map(v=>`<td class="th-totaal${v<0?' neg':''}">${euroFact(v,0)}</td>`).join('') + '</tr>';
+    tbody.innerHTML = html;
+    return;
+  }
   let headHtml = '<tr><th class="th-sticky th-hoek"></th>';
   maanden.forEach((m,i)=>{
     headHtml += `<th><div class="th-maand"><input data-f="naam" data-i="${i}" value="${m.naam}" readonly></div></th>`;
@@ -2835,6 +2895,23 @@ function renderFactCategoriePercentage(){
   const tbody = document.getElementById('tbodyFactCategoriePct');
   if(!thead || !tbody) return;
   const maanden = maandenFactNu();
+  const jaarWeergave = state.factWeergave === 'jaar';
+  thead.closest('table').classList.toggle('tabel-compact', jaarWeergave);
+  if(jaarWeergave){
+    const jaren = alleJarenSorted();
+    thead.innerHTML = '<tr><th class="th-sticky th-hoek"></th>' + jaren.map(j=>`<th class="th-totaal">${j}</th>`).join('') + '</tr>';
+    const perJaar = jaren.map(j=>{
+      const lst = state.jaren[j].facturen || [];
+      const perCat = {}; FACT_CATEGORIEEN.forEach(c=>{ perCat[c] = lst.reduce((t,m)=> t + categorieTotaalFact(c, m), 0); });
+      return {perCat, tot: FACT_CATEGORIEEN.reduce((t,c)=> t + perCat[c], 0)};
+    });
+    let html = '';
+    FACT_CATEGORIEEN.forEach(c=>{
+      html += `<tr class="rubriek-rij"><td class="naam">${c}</td>` + perJaar.map(pj=>`<td class="th-totaal">${pctCel(pj.tot ? pj.perCat[c]/pj.tot*100 : 0)}</td>`).join('') + '</tr>';
+    });
+    tbody.innerHTML = html;
+    return;
+  }
   let headHtml = '<tr><th class="th-sticky th-hoek"></th>';
   maanden.forEach((m,i)=>{ headHtml += `<th><div class="th-maand"><input data-f="naam" data-i="${i}" value="${m.naam}" readonly></div></th>`; });
   headHtml += '<th class="th-totaal">Totaal</th></tr>';
@@ -2869,12 +2946,8 @@ function renderFactPrijzenOverzicht(){
   const hoofdElektra250 = hoofdrubriekenFact.find(h=>h.naam==='Elektra 250');
   const overzichtJaar = state.jaren[state.huidigJaarFacturen];
   const maandenOverzicht207 = overzichtJaar ? overzichtJaar.maanden : [];
-  let headHtml = '<tr><th class="th-sticky th-hoek"></th>';
-  maanden.forEach((m,i)=>{
-    headHtml += `<th><div class="th-maand"><input data-f="naam" data-i="${i}" value="${m.naam}" readonly></div></th>`;
-  });
-  headHtml += '<th class="th-totaal">Totaal</th></tr>';
-  thead.innerHTML = headHtml;
+  // Rekent alle prijsregels uit voor 1 reeks maanden (1 jaar)
+  const rekenRijen = (maanden, maandenOverzicht207, jaarNr)=>{
   const volume250 = maanden.map(m=> waardeFact('g250_agro_volume', m));
   const totaalGas250 = maanden.map(m=> hoofdrubriekTotaalFact(hoofdGas250, m));
   const gaslevering250 = maanden.map(m=> waardeFact('g250_agro_levering', m));
@@ -2905,17 +2978,47 @@ function renderFactPrijzenOverzicht(){
   const commodityKwh250 = prijsRijFact(commodityElektra250, consumptieVolume250);
   const consumptieKwh207 = prijsRijFact(consumptieKosten207, consumptieVolume207);
   const kostenPerKwh207 = prijsRijFact(totaalGas207, kwhProductie);
+  const wkkKost = berekenWkkKostJaar(jaarNr, maandenOverzicht207);
+    return [
+      {l:'Bruto gasprijs (250)', t:'Totaal Gas 250 ÷ Volume (Agro, m³).', w:bruto250.waarden, j:bruto250.jaarWaarde, d:3},
+      {l:'Commodity gasprijs (250)', t:'Gaslevering ÷ Volume (Agro, m³).', w:commodity250.waarden, j:commodity250.jaarWaarde, d:3},
+      {l:'Commodity gasprijs ketel (207)', t:'Gaslevering (ketelgas-deel) ÷ Volume ketelgas (m³).', w:commodityKetel207.waarden, j:commodityKetel207.jaarWaarde, d:3},
+      {l:'Commodity gasprijs WKK (207)', t:'Gaslevering WKK ÷ Volume WKK gas (m³).', w:commodityWkk207.waarden, j:commodityWkk207.jaarWaarde, d:3},
+      {l:'Bruto kWh-prijs (250)', t:'Totaal Elektra 250 ÷ Consumptie (kWh).', w:brutoKwh250.waarden, j:brutoKwh250.jaarWaarde, d:3},
+      {l:'Commodity kWh-prijs (250)', t:'Commodity ÷ Consumptie (kWh).', w:commodityKwh250.waarden, j:commodityKwh250.jaarWaarde, d:3},
+      {l:'kWh-prijs consumptie (207)', t:'(Liander + Consumptie bedrag + EB + ODE) ÷ Consumptie/verbruik (kWh).', w:consumptieKwh207.waarden, j:consumptieKwh207.jaarWaarde, d:3},
+      {l:'WKK resultaat', t:'Gaslevering WKK + Productie/teruglevering bedrag + Handelsresultaat.', w:wkkResultaat207, j:wkkResultaat207Jaar, d:2},
+      {l:'Kosten per geproduceerde kWh (WKK)', t:'Totaal Gas 207 ÷ KWH productie.', w:kostenPerKwh207.waarden, j:kostenPerKwh207.jaarWaarde, d:3},
+      {l:'Vernietigingsprijs (€/MWh)', t:'Ondergrens waarboven de WKK moet blijven draaien, óók zonder warmtevraag: (gaskosten + onderhoud van 1 draaiuur) gedeeld door het vermogen, zonder de warmte te crediteren. Zelfde berekening als bij WKK kostprijs.', w:wkkKost.rijen.map(r=>r.vernietiging), j:wkkKost.gemVernietiging, d:0}
+    ];
+  };
   const naamTt = (label, uitleg) => `<td class="naam"><span class="tt tt-formule" data-tt="${uitleg}">${label}</span></td>`;
+  const jaarWeergave = state.factWeergave === 'jaar';
+  thead.closest('table').classList.toggle('tabel-compact', jaarWeergave);
+  if(jaarWeergave){
+    // Jaartotaal: per jaar 1 kolom (prijs over het hele jaar = totaal kosten ÷ totaal volume)
+    const jaren = alleJarenSorted();
+    thead.innerHTML = '<tr><th class="th-sticky th-hoek"></th>' + jaren.map(j=>`<th class="th-totaal">${j}</th>`).join('') + '</tr>';
+    const perJaar = jaren.map(j=> rekenRijen(state.jaren[j].facturen || [], state.jaren[j].maanden || [], j));
+    let html = '';
+    (perJaar[0] || rekenRijen([], [], state.huidigJaarFacturen)).forEach((r0,k)=>{
+      html += `<tr class="rubriek-rij">${naamTt(r0.l, r0.t)}`;
+      perJaar.forEach(pj=>{ const v = pj[k].j; html += `<td class="wit th-totaal${v<0?' neg':''}">${euroFact(v, pj[k].d>=3 ? pj[k].d : 0)}</td>`; });
+      html += '</tr>';
+    });
+    tbody.innerHTML = html;
+    return;
+  }
+  let headHtml = '<tr><th class="th-sticky th-hoek"></th>';
+  maanden.forEach((m,i)=>{
+    headHtml += `<th><div class="th-maand"><input data-f="naam" data-i="${i}" value="${m.naam}" readonly></div></th>`;
+  });
+  headHtml += '<th class="th-totaal">Totaal</th></tr>';
+  thead.innerHTML = headHtml;
   let bodyHtml = '';
-  bodyHtml += rijHtmlFact('class="rubriek-rij"', naamTt('Bruto gasprijs (Gas 250)', 'Totaal Gas 250 ÷ Volume (Agro, m³).'), bruto250.waarden, bruto250.jaarWaarde, 3);
-  bodyHtml += rijHtmlFact('class="rubriek-rij"', naamTt('Commodity gasprijs (Gas 250)', 'Gaslevering ÷ Volume (Agro, m³).'), commodity250.waarden, commodity250.jaarWaarde, 3);
-  bodyHtml += rijHtmlFact('class="rubriek-rij"', naamTt('Commodity gasprijs ketel (Gas 207)', 'Gaslevering (ketelgas-deel) ÷ Volume ketelgas (m³).'), commodityKetel207.waarden, commodityKetel207.jaarWaarde, 3);
-  bodyHtml += rijHtmlFact('class="rubriek-rij"', naamTt('Commodity gasprijs WKK (Gas 207)', 'Gaslevering WKK ÷ Volume WKK gas (m³).'), commodityWkk207.waarden, commodityWkk207.jaarWaarde, 3);
-  bodyHtml += rijHtmlFact('class="rubriek-rij"', naamTt('Bruto kWh-prijs (Elektra 250)', 'Totaal Elektra 250 ÷ Consumptie (kWh).'), brutoKwh250.waarden, brutoKwh250.jaarWaarde, 3);
-  bodyHtml += rijHtmlFact('class="rubriek-rij"', naamTt('Commodity kWh-prijs (Elektra 250)', 'Commodity ÷ Consumptie (kWh).'), commodityKwh250.waarden, commodityKwh250.jaarWaarde, 3);
-  bodyHtml += rijHtmlFact('class="rubriek-rij"', naamTt('kWh-prijs consumptie (Elektra 207)', '(Liander + Consumptie bedrag + EB + ODE) ÷ Consumptie/verbruik (kWh).'), consumptieKwh207.waarden, consumptieKwh207.jaarWaarde, 3);
-  bodyHtml += rijHtmlFact('class="rubriek-rij"', naamTt('WKK resultaat', 'Gaslevering WKK + Productie/teruglevering bedrag + Handelsresultaat.'), wkkResultaat207, wkkResultaat207Jaar);
-  bodyHtml += rijHtmlFact('class="rubriek-rij"', naamTt('Kosten per geproduceerde kWh (WKK)', 'Totaal Gas 207 ÷ KWH productie.'), kostenPerKwh207.waarden, kostenPerKwh207.jaarWaarde, 3);
+  rekenRijen(maanden, maandenOverzicht207, state.huidigJaarFacturen).forEach(r=>{
+    bodyHtml += rijHtmlFact('class="rubriek-rij"', naamTt(r.l, r.t), r.w, r.j, r.d);
+  });
   tbody.innerHTML = bodyHtml;
 }
 // ---------- WP berekening: losse scenariotool ----------
@@ -4142,8 +4245,10 @@ function renderMarktprijzen(){
     + '<th style="text-align:left;padding:5px 14px 5px 8px;">Peakload (€/MWh)</th>'
     + '<th style="text-align:left;padding:5px 14px 5px 8px;">Baseload (€/MWh)</th>'
     + '<th style="text-align:left;padding:5px 14px 5px 8px;"><span class="tt tt-formule" data-tt="Off-peak = (Baseload × totaal uren − Peakload × piekuren) ÷ off-peak-uren. Piekuren = werkdagen 08:00-20:00 (12u/werkdag) in dat kwartaal.">Off-peak (€/MWh)</span></th>'
+    + '<th style="text-align:left;padding:5px 14px 5px 8px;"><span class="tt tt-formule" data-tt="Sparkspread = Baseload (€/MWh) ÷ Gas incl. belasting (WKK-splitsing, ct/m³). Wordt pas ingevuld als Baseload en het geschatte jaarverbruik gas bekend zijn.">Sparkspread (baseload ÷ gas)</span></th>'
     + '</tr>';
   const dash = v=> (v===null||v===undefined||isNaN(v)) ? '&ndash;' : fmt(v,3);
+  const dashSpark = v=> (v===null||v===undefined||isNaN(v)) ? '&ndash;' : fmt(v,2);
   let bodyHtml = '';
   const jaarverbruikGas = state.marktprijzenJaarverbruikGas || 0;
   const regels = (mp.regels||[]).slice().sort((a,b)=> kwartaalSorteerSleutel(a.kwartaal) - kwartaalSorteerSleutel(b.kwartaal));
@@ -4154,7 +4259,10 @@ function renderMarktprijzen(){
       ? r.gas + gasEersteSchijfTarief(jaar) : null;
     const gasInclBelastingWkk = (jaar!==null && r.gas!==null && r.gas!==undefined && !isNaN(r.gas) && jaarverbruikGas>0)
       ? r.gas + gasMarginaalTariefOpVolume(jaar, jaarverbruikGas) : null;
-    return Object.assign({}, r, { gasInclBelasting, gasInclBelastingWkk });
+    const heeftBase = r.baseload!==null && r.baseload!==undefined && !isNaN(r.baseload);
+    const sparkspread = (heeftBase && gasInclBelastingWkk!==null && gasInclBelastingWkk!==0)
+      ? r.baseload / gasInclBelastingWkk : null;
+    return Object.assign({}, r, { gasInclBelasting, gasInclBelastingWkk, sparkspread });
   });
   uitgebreid.forEach(r=>{
     bodyHtml += `<tr><td class="naam">${r.kwartaal}</td>`
@@ -4163,7 +4271,8 @@ function renderMarktprijzen(){
       + `<td style="text-align:left;padding:5px 14px 5px 8px;">${dash(r.gasInclBelastingWkk)}</td>`
       + `<td style="text-align:left;padding:5px 14px 5px 8px;">${dash(r.peakload)}</td>`
       + `<td style="text-align:left;padding:5px 14px 5px 8px;">${dash(r.baseload)}</td>`
-      + `<td style="text-align:left;padding:5px 14px 5px 8px;">${dash(r.offpeak)}</td></tr>`;
+      + `<td style="text-align:left;padding:5px 14px 5px 8px;">${dash(r.offpeak)}</td>`
+      + `<td style="text-align:left;padding:5px 14px 5px 8px;">${dashSpark(r.sparkspread)}</td></tr>`;
   });
   function gemiddelde(key){
     const w = uitgebreid.map(r=>r[key]).filter(v=> v!==null && v!==undefined && !isNaN(v));
@@ -4175,7 +4284,8 @@ function renderMarktprijzen(){
     + `<td style="text-align:left;padding:5px 14px 5px 8px;">${dash(gemiddelde('gasInclBelastingWkk'))}</td>`
     + `<td style="text-align:left;padding:5px 14px 5px 8px;">${dash(gemiddelde('peakload'))}</td>`
     + `<td style="text-align:left;padding:5px 14px 5px 8px;">${dash(gemiddelde('baseload'))}</td>`
-    + `<td style="text-align:left;padding:5px 14px 5px 8px;">${dash(gemiddelde('offpeak'))}</td></tr>`;
+    + `<td style="text-align:left;padding:5px 14px 5px 8px;">${dash(gemiddelde('offpeak'))}</td>`
+    + `<td style="text-align:left;padding:5px 14px 5px 8px;">${dashSpark(gemiddelde('sparkspread'))}</td></tr>`;
   tbody.innerHTML = bodyHtml;
   renderVergelijkingWp();
 }
