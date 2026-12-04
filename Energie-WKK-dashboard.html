@@ -434,6 +434,38 @@
   #theadLoc207 th.th-mnd:hover{filter:brightness(.95);}
   #theadLoc207 th.nu{background:#fff3b0 !important;}
   .popup-loc{background:#d3d3d3;font-weight:800;padding:6px 10px;text-align:left;}
+  tr.co2-gelijk td, #tbodyRvoNieuw tr.co2-gelijk td{background:#e6f4ea !important;}
+  /* RVO nieuw */
+  #tbodyRvoNieuw td.lbl{background:var(--wit-gebroken) !important;vertical-align:middle;text-align:left;padding:6px 12px;white-space:nowrap;color:#000 !important;font-weight:400;}
+  #tbodyRvoNieuw td.lbl-loc{font-weight:700;}
+  #tbodyRvoNieuw td.lbl.herhaal{color:#a3a3a3 !important;}
+  #tbodyRvoNieuw td.naam:not(.lbl){font-weight:400;}
+  #tbodyRvoNieuw td.lbl-loc, #tbodyRvoNieuw td.lbl-grp{cursor:pointer;}
+  #tbodyRvoNieuw td.lbl-loc:hover, #tbodyRvoNieuw td.lbl-grp:hover{filter:brightness(.93);}
+  .kop-x{width:20px;height:20px;border-radius:50%;border:none;background:#1B5EBE;color:#fff;font-size:11px;line-height:1;cursor:pointer;margin-right:8px;vertical-align:middle;padding:0;}
+  .kop-x:hover{filter:brightness(1.15);}
+  #tbodyRvoNieuw tr.sec-start td{border-top:3px solid var(--cel-rand-sterk);}
+  #tbodyRvoNieuw tr.grp-start td{border-top:1px solid var(--cel-rand-sterk);}
+  #tbodyRvoNieuw td{cursor:default;}
+  #tbodyRvoNieuw td:not(.naam){min-width:96px;}
+  #theadRvoNieuw th{padding:8px 12px;text-align:right;font-size:15px;font-weight:700;}
+  #theadRvoNieuw th.th-hoek{text-align:left;background:var(--kop-grijs);}
+  #theadRvoNieuw th.th-mnd{cursor:pointer;}
+  #theadRvoNieuw th.th-mnd:hover{filter:brightness(.95);}
+  #theadRvoNieuw th.nu{background:#fff3b0 !important;}
+  .popup-loc{background:#d3d3d3;font-weight:800;padding:6px 10px;text-align:left;}
+  #tbodyRvoNieuw td, #theadRvoNieuw th{border:1px solid #4d4d4d;}
+  #tbodyRvoNieuw tr.sec-start td{border-top:2px solid #2b2b2b;}
+  #tbodyRvoNieuw tr.grp-start td{border-top:1px solid #2b2b2b;}
+  #tbodyRvoNieuw td:not(.naam){background:var(--wit-gebroken);text-align:right;padding:6px 10px;font-size:15px;font-weight:400;font-variant-numeric:tabular-nums;color:#000 !important;}
+  #tbodyRvoNieuw td.naam:not(.lbl){font-size:15px;}
+  #tbodyRvoNieuw td.th-totaal{background:#e6f4ea !important;font-weight:700;}
+  #theadRvoNieuw th.th-eind{background:var(--donkergroen) !important;color:#fff !important;}
+  #tbodyRvoNieuw td.neg, #tbodyRvoNieuw .neg{color:var(--neg) !important;}
+  #tbodyRvoNieuw .leeg{color:#8a8a8a;}
+  #rvoNieuw .accordion-inhoud > .panel{border:none;box-shadow:none;background:none;padding:0;margin:0;}
+  #rvoNieuw .accordion-inhoud{padding:12px;}
+  #rvoNieuw > .jaar-kiezer-inline{margin-left:auto;margin-right:auto;}
   /* Zelfde voor Facturen */
   #tbodyFact td.lbl{background:var(--wit-gebroken) !important;vertical-align:middle;text-align:left;padding:6px 12px;white-space:nowrap;color:#000 !important;font-weight:400;}
   #tbodyFact td.lbl-loc{font-weight:700;}
@@ -572,6 +604,7 @@
   /* Uitleg bij de muis: wit vlak, zwarte letters, past altijd binnen het scherm (boven of onder de regel) */
   .tt:hover::after, .tt:hover::before, .tt.tt-formule:hover::after{display:none !important;content:none !important;}
   #ttBox{position:fixed;z-index:9999;max-width:380px;background:#fff;color:#000;border:1px solid #8c9299;border-radius:8px;padding:10px 14px;font-size:14.5px;font-weight:400;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.35);pointer-events:none;display:none;}
+  .titel-opm{color:#c0392b;font-weight:600;font-size:14px;margin-left:16px;}
   .jaar-kiezer-inline.klein{margin-bottom:10px;}
   .weergave-toggle{display:inline-flex;border:1px solid var(--rand);border-radius:7px;overflow:hidden;}
   .weergave-optie{background:var(--wit-gebroken);border:none;padding:7px 12px;font-size:12.5px;font-weight:600;color:var(--sub);cursor:pointer;}
@@ -665,26 +698,23 @@
 
   </div>
   <div class="tab-paneel" id="rvoInformatieplicht">
-    <div class="accordion-item">
-      <button class="accordion-titel" type="button">Overzichten 207 <span class="accordion-pijl">&#9656;</span></button>
+    <div class="jaar-kiezer-inline" style="flex-wrap:wrap;">
+      <label for="jaarSelectRvoNieuw">Jaar</label>
+      <select id="jaarSelectRvoNieuw"></select>
+      <button class="jaar-nieuw" id="jaarToevoegenRvoNieuw" type="button" title="Nieuw jaar toevoegen">+</button>
+      <div class="weergave-toggle" id="rvoNieuwWeergaveToggle" style="margin-left:14px;">
+        <button type="button" class="weergave-optie" data-weergave="maand">Per maand (+ totaal)</button>
+        <button type="button" class="weergave-optie" data-weergave="jaar">Jaartotaal</button>
+      </div>
+    </div>
+    <div class="accordion-item open">
+      <button class="accordion-titel" type="button"><span>Overzichten 207 &mdash; energiebalans in kg CO&#8322; <span class="titel-opm" style="color:var(--sub);font-weight:500;">Klik op een rubriek of groep om in te zoomen</span></span><span class="accordion-pijl">&#9656;</span></button>
       <div class="accordion-inhoud">
         <div class="panel">
-          <div class="jaar-kiezer-inline" style="flex-wrap:wrap;">
-            <label for="jaarSelectRvo">Jaar</label>
-            <select id="jaarSelectRvo"></select>
-            <button class="jaar-nieuw" id="jaarToevoegenRvo" type="button" title="Nieuw jaar toevoegen">+</button>
-            <label style="margin-left:14px;">Weergave</label>
-            <div class="weergave-toggle" id="rvoWeergaveToggle">
-              <button type="button" class="weergave-optie" data-weergave="maand">Per maand (+ totaal)</button>
-              <button type="button" class="weergave-optie" data-weergave="jaar">Jaartotaal</button>
-            </div>
-            <button class="actie secundair" id="rvoAllesToggle" type="button" style="margin-left:14px;">Alles uitklappen</button>
-          </div>
-          <div class="sub" style="margin-bottom:14px;">Energiebalans in kg CO&#8322; per maand &mdash; aanvoer (inkoop min verkoop) hierboven, verbruik (waar de CO&#8322; naartoe gaat, direct opgesplitst naar categorie) hieronder. Beweeg met de muis over een waarde om het onderliggende aantal m&sup3; gas of kWh stroom te zien. CO&#8322;-factor gas: 31,65 &divide; 1000 &times; m&sup3; &times; 56,2. CO&#8322;-factor elektra: 3,6 &divide; 1000 &times; kWh &times; 56,2. Data komt uit "Locatie 207" (tab DNO, MPS, AGRO), voor het hierboven gekozen jaar. De opsplitsing per categorie komt uit de Apparatenlijst en de opsplitsing per teelt stel je in bij het blok Instellingen hieronder.</div>
           <div class="tafel-scroll tafel-transposed">
             <table>
-              <thead id="theadRvo207"></thead>
-              <tbody id="tbodyRvo207"></tbody>
+              <thead id="theadRvoNieuw"></thead>
+              <tbody id="tbodyRvoNieuw"></tbody>
             </table>
           </div>
         </div>
@@ -822,7 +852,7 @@
       <button class="actie secundair" id="alleGroepenToggleFact" type="button" style="display:none;">Alles uitklappen</button>
     </div>
     <div class="accordion-item open fact-blok">
-      <button class="accordion-titel" type="button">Facturen &mdash; Kostendetails 207 &amp; 250 <span class="accordion-pijl">&#9656;</span></button>
+      <button class="accordion-titel" type="button"><span>Facturen &mdash; Kostendetails 207 &amp; 250 <span class="titel-opm">Deze bedragen moeten kloppen met eindfactuur excl. btw</span></span><span class="accordion-pijl">&#9656;</span></button>
       <div class="accordion-inhoud">
         <div class="panel">
           <div class="tafel-scroll tafel-transposed">
@@ -1214,7 +1244,7 @@
       </div>
     </div>
   </div>
-  <footer id="versieFooter">Alles wordt automatisch opgeslagen in je browser. Gegevens blijven lokaal. &mdash; Versie: 3 december 2026, 18:00</footer>
+  <footer id="versieFooter">Alles wordt automatisch opgeslagen in je browser. Gegevens blijven lokaal. &mdash; Versie: 4 december 2026, 11:00</footer>
 </div>
 </div>
 <script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-app-compat.js"></script>
@@ -1760,7 +1790,7 @@ function bereken250(m){
 }
 // ---------- Maandenfilter (kolommen per maand aan/uit, alleen op dit apparaat onthouden) ----------
 const MAAND_FILTER_SLEUTEL = 'energie-wkk-maandfilter';
-const MAAND_FILTER_TABELLEN = ['theadLoc207','theadFact','theadFactCategorie','theadFactCategoriePct','theadFactPrijzen','theadRvo207','theadWkkKost'];
+const MAAND_FILTER_TABELLEN = ['theadLoc207','theadFact','theadFactCategorie','theadFactCategoriePct','theadFactPrijzen','theadRvoNieuw','theadWkkKost'];
 // Opent altijd met de laatste 5 ingevulde maanden + 1 nog niet ingevulde maand (6 maanden in totaal).
 function zetStandaardMaandFilter(){
   let laatste = -1;
@@ -1810,9 +1840,9 @@ document.addEventListener('click', e=>{
   document.querySelectorAll('.maand-dd-lijst').forEach(l=> l.style.display='none');
 });
 function pasMaandFilterToe(){
-  try{ renderTable(); renderTableFact(); }catch(e){ console.error(e); }
+  try{ renderTable(); renderTableFact(); renderRvoNieuw(); }catch(e){ console.error(e); }
   MAAND_FILTER_TABELLEN.forEach(id=>{
-    if(id==='theadLoc207' || id==='theadFact') return; // deze tabellen tekenen zichzelf
+    if(id==='theadLoc207' || id==='theadFact' || id==='theadRvoNieuw') return; // deze tabellen tekenen zichzelf
     const thead = document.getElementById(id);
     if(!thead) return;
     const table = thead.closest('table');
@@ -2156,7 +2186,7 @@ function render(){
   renderTarieven();
   renderWkkKostprijs();
   renderTeeltVerdeling();
-  renderRvoOnderzoeksplicht();
+  try{ renderRvoNieuw(); }catch(err){ console.error('RVO nieuw:', err); }
   renderRvoApparaten();
   renderRvoRapporten();
   renderRvoTransport();
@@ -2788,6 +2818,9 @@ function renderTableFact(){
     html = `<tr><td class="naam" colspan="${3 + kolommen}">Geen regels voor deze combinatie.</td></tr>`;
   }
   tbody.innerHTML = html;
+  // De rode opmerking in de titelbalk alleen tonen zolang de items niet uitgesplitst zijn
+  const opm = document.querySelector('.fact-blok .titel-opm');
+  if(opm) opm.style.display = sorteerFactSub ? 'none' : '';
 }
 document.getElementById('tbodyFact').addEventListener('click', e=>{
   const td = e.target.closest('td.lbl');
@@ -3697,16 +3730,6 @@ document.getElementById('alleGroepenToggle').addEventListener('click', ()=>{
   document.getElementById('alleGroepenToggle').textContent = overzichtNiveauLabels[overzichtNiveau];
   render();
 });
-let rvoGroepenOpen = false;
-document.getElementById('rvoAllesToggle').addEventListener('click', ()=>{
-  rvoGroepenOpen = !rvoGroepenOpen;
-  // Alleen de groepen (Aanvoer/Verbruik/Teelt) binnen het overzicht zelf in-/uitklappen.
-  groepStatus.rvo['Aanvoer'] = !rvoGroepenOpen;
-  groepStatus.rvo['Verbruik'] = !rvoGroepenOpen;
-  groepStatus.rvo['Teelt'] = !rvoGroepenOpen;
-  document.getElementById('rvoAllesToggle').textContent = rvoGroepenOpen ? 'Alles inklappen' : 'Alles uitklappen';
-  render();
-});
 document.getElementById('exportExcelAlles').addEventListener('click', exportAlleExcel);
 document.getElementById('alleGroepenToggleFact').addEventListener('click', ()=>{
   factNiveau = (factNiveau + 1) % 3;
@@ -3801,7 +3824,7 @@ function laadJaarOpties(selectId, jaarVeld){
 }
 function laadAlleJaarOpties(){
   laadJaarOpties('jaarSelectOverzicht', 'huidigJaarOverzicht');
-  laadJaarOpties('jaarSelectRvo', 'huidigJaarOverzicht');
+  laadJaarOpties('jaarSelectRvoNieuw', 'huidigJaarOverzicht');
   laadJaarOpties('jaarSelectFacturen', 'huidigJaarFacturen');
 }
 laadAlleJaarOpties();
@@ -3809,7 +3832,7 @@ document.getElementById('jaarSelectOverzicht').addEventListener('change', e=>{
   state.huidigJaarOverzicht = e.target.value;
   render();
 });
-document.getElementById('jaarSelectRvo').addEventListener('change', e=>{
+document.getElementById('jaarSelectRvoNieuw').addEventListener('change', e=>{
   state.huidigJaarOverzicht = e.target.value;
   render();
 });
@@ -3818,14 +3841,14 @@ document.getElementById('jaarSelectFacturen').addEventListener('change', e=>{
   render();
 });
 // ---------- Weergave-toggle "Per maand (+ totaal)" / "Jaartotaal" (DNO, MPS, AGRO en RVO informatieplicht 207 delen dezelfde instelling) ----------
-document.querySelectorAll('#overzichtWeergaveToggle .weergave-optie, #rvoWeergaveToggle .weergave-optie').forEach(btn=>{
+document.querySelectorAll('#overzichtWeergaveToggle .weergave-optie, #rvoNieuwWeergaveToggle .weergave-optie').forEach(btn=>{
   btn.addEventListener('click', ()=>{
     state.overzichtWeergave = btn.getAttribute('data-weergave');
     render();
   });
 });
 function syncOverzichtWeergaveToggle(){
-  document.querySelectorAll('#overzichtWeergaveToggle .weergave-optie, #rvoWeergaveToggle .weergave-optie').forEach(btn=>{
+  document.querySelectorAll('#overzichtWeergaveToggle .weergave-optie, #rvoNieuwWeergaveToggle .weergave-optie').forEach(btn=>{
     btn.classList.toggle('actief', btn.getAttribute('data-weergave') === (state.overzichtWeergave||'maand'));
   });
 }
@@ -3861,7 +3884,7 @@ function nieuwJaarToevoegen(jaarVeld){
   render();
 }
 document.getElementById('jaarToevoegenOverzicht').addEventListener('click', ()=> nieuwJaarToevoegen('huidigJaarOverzicht'));
-document.getElementById('jaarToevoegenRvo').addEventListener('click', ()=> nieuwJaarToevoegen('huidigJaarOverzicht'));
+document.getElementById('jaarToevoegenRvoNieuw').addEventListener('click', ()=> nieuwJaarToevoegen('huidigJaarOverzicht'));
 document.getElementById('jaarToevoegenFacturen').addEventListener('click', ()=> nieuwJaarToevoegen('huidigJaarFacturen'));
 // ---------- Sidebar tabs: klik toont precies 1 paneel ----------
 (function(){
@@ -4659,181 +4682,155 @@ function berekenApparatenCo2(maanden){
     return { label, kwh, co2: co2Elektra(kwh) };
   });
 }
-function renderRvoOnderzoeksplicht(){
-  const thead = document.getElementById('theadRvo207');
-  const tbody = document.getElementById('tbodyRvo207');
+// ---------- RVO informatieplicht (nieuwe opzet): Rubriek | Groep | Item, met de maanden in kolommen ----------
+var sorteerRvoRub = null, sorteerRvoGrp = null;
+function rvoContext(jaar){
+  const maanden = (state.jaren[jaar] && state.jaren[jaar].maanden) || [];
+  const rijen = maanden.map(m=>{
+    const b = bereken(m);
+    const co2G = co2Gas(m.gastot||0), co2S = co2Elektra(m.inkoop||0), co2T = co2Elektra(-(m.geleverd||0));
+    const co2K = co2Gas(b.ketelgas||0), co2W = co2Gas(b.gasWarmte||0);
+    const co2Aanvoer = co2G + co2S + co2T;
+    const co2Overig = co2Aanvoer - co2K - co2W;
+    const co2Verbruik = co2K + co2W + co2Overig;
+    return {co2Gas:co2G, co2StroomInkoop:co2S, co2Teruggeleverd:co2T, co2Ketelgas:co2K, co2GasWarmte:co2W,
+            co2Aanvoer, co2Overig, co2Verbruik, aardgas:co2NaarAardgas(co2Verbruik)};
+  });
+  const apps = berekenApparatenCo2(maanden);
+  const overigTot = rijen.reduce((t,r)=> t + r.co2Overig, 0);
+  const gew = rijen.map(r=> overigTot ? r.co2Overig/overigTot : 1/(rijen.length||1));
+  const pct = {};
+  TEELTEN.forEach(t=>{ pct[t.key] = [...Array(12)].map((_,i)=> state['teelt_'+t.key+'_pct_'+i]||0); });
+  return {rijen, apps, gew, pct};
+}
+function rvoItems(){
+  const R = [];
+  const som = (c, f)=> c.rijen.reduce((t,r,i)=> t + f(c,i), 0);
+  const add = (rub, grp, label, tt, mf, dec)=> R.push({rub, grp, label, tt, m:mf, y:c=> som(c, mf), dec:dec||0});
+  add('Aanvoer','Gas','Gas CO2 (kg)','31,65 ÷ 1000 × Gas (m³) × 56,2 (gas uit Locatie 207).',(c,i)=>c.rijen[i].co2Gas);
+  add('Aanvoer','Elektra','Stroom inkoop CO2 (kg)','3,6 ÷ 1000 × Stroom inkoop (kWh) × 56,2.',(c,i)=>c.rijen[i].co2StroomInkoop);
+  add('Aanvoer','Elektra','Teruggeleverde elektra CO2 (kg)','3,6 ÷ 1000 × Teruggeleverde elektra (kWh, negatief) × 56,2.',(c,i)=>c.rijen[i].co2Teruggeleverd);
+  add('Aanvoer','Totaal','Totaal CO2 (kg)','Gas CO2 + Stroom inkoop CO2 + Teruggeleverde elektra CO2.',(c,i)=>c.rijen[i].co2Aanvoer);
+  add('Verbruik','Gas','Ketelgas CO2 (kg)','31,65 ÷ 1000 × Ketelgas (m³) × 56,2.',(c,i)=>c.rijen[i].co2Ketelgas);
+  add('Verbruik','Gas','Gas voor warmte CO2 (kg)','31,65 ÷ 1000 × Gas voor warmte (m³) × 56,2.',(c,i)=>c.rijen[i].co2GasWarmte);
+  (state.rvoApparaten||[]).forEach((r,ai)=>{
+    const label = r.overig ? (r.proces||'Overige') : (r.machine || r.proces || '(onbekend)');
+    R.push({rub:'Verbruik', grp:'Apparaten', label, tt:'Uit de Apparatenlijst (RVO informatieplicht 207). Het jaartotaal wordt evenredig verdeeld over de maanden, volgens het maandpatroon van de overige bedrijfslast.',
+      m:(c,i)=> c.apps[ai] ? c.apps[ai].co2 * c.gew[i] : 0, y:c=> c.apps[ai] ? c.apps[ai].co2 : 0, dec:0});
+  });
+  add('Verbruik','Totaal','Totaal CO2 verbruik (kg)','Ketelgas + Gas voor warmte + Overige bedrijfslast samen — gelijk aan Totaal CO2 (aanvoer).',(c,i)=>c.rijen[i].co2Verbruik);
+  add('Verbruik','Totaal','Aardgas-equivalent totaal verbruik (m³)','Totaal CO2 verbruik ÷ (31,65 ÷ 1000 × 56,2): het aantal m³ aardgas met dezelfde CO2-uitstoot.',(c,i)=>c.rijen[i].aardgas);
+  TEELTEN.forEach(t=>{
+    add('Teelt','Aardgasequivalent', t.naam + ' (m³)','Percentage per maand (Instellingen → Omrekenfactoren) × Aardgas-equivalent totaal verbruik van die maand.',(c,i)=> c.pct[t.key][i]/100 * c.rijen[i].aardgas);
+  });
+  add('Teelt','Aardgasequivalent','Totaal verdeeld per teelt (m³)','Som van alle teelten — gelijk aan Aardgas-equivalent totaal verbruik.',(c,i)=> TEELTEN.reduce((t,x)=> t + c.pct[x.key][i]/100 * c.rijen[i].aardgas, 0));
+  TEELTEN.forEach(t=>{
+    R.push({rub:'Teelt', grp:'Per stuk', label:t.naam + ' — m³ gas/stuk', tt:'Jaartotaal aardgasequivalent voor deze teelt gedeeld door het aantal stuks.',
+      m:null, dec:3, y:c=>{ const stuks = state['teelt_'+t.key+'_stuks']||0; const tot = c.rijen.reduce((s,r,i)=> s + c.pct[t.key][i]/100 * r.aardgas, 0); return stuks ? tot/stuks : 0; }});
+  });
+  return R;
+}
+function rvoSamen(){ return {
+  'Aanvoer|Gas':{label:'Gas CO2 (kg)', soort:'som'},
+  'Aanvoer|Elektra':{label:'Elektra CO2 netto (kg)', soort:'som'},
+  'Aanvoer|Totaal':{label:'Totaal CO2 (kg)', soort:'eerste'},
+  'Verbruik|Gas':{label:'Gas CO2 (kg)', soort:'som'},
+  'Verbruik|Apparaten':{label:'Alle apparaten CO2 (kg)', soort:'som'},
+  'Verbruik|Totaal':{label:'Totaal CO2 verbruik (kg)', soort:'eerste'},
+  'Teelt|Aardgasequivalent':{label:'Totaal verdeeld (m³)', soort:'laatste'},
+  'Teelt|Per stuk':{label:'m³ gas per stuk', soort:'leeg'}
+}; }
+function renderRvoNieuw(){
+  const thead = document.getElementById('theadRvoNieuw');
+  const tbody = document.getElementById('tbodyRvoNieuw');
   if(!thead || !tbody) return;
   const jaarWeergave = state.overzichtWeergave === 'jaar';
-  thead.closest('table').classList.add('tabel-compact');
-  const maanden = maandenNu();
+  const tabel = thead.closest('table');
+  tabel.classList.add('tabel-compact');
+  for(let el = tabel.parentElement; el && !el.classList.contains('tab-paneel'); el = el.parentElement){
+    if(el.classList.contains('accordion-item') || el.classList.contains('panel')) el.classList.add('smal');
+  }
+  const jaar = state.huidigJaarOverzicht;
   const jarenLijst = alleJarenSorted();
-  let headHtml = '<tr><th class="th-sticky th-hoek"></th>';
-  if(jaarWeergave){
-    jarenLijst.forEach(j=> headHtml += `<th class="th-totaal">${j}</th>`);
-  } else {
-    maanden.forEach(m=> headHtml += `<th style="text-align:right;padding:5px 6px;">${m.naam}</th>`);
-    headHtml += `<th class="th-totaal">${state.huidigJaarOverzicht}</th>`;
+  const maandNamen = (state.jaren[jaar] && state.jaren[jaar].maanden || []).map(m=>m.naam);
+  const zichtbaar = maandNamen.map((_,i)=>i).filter(i=>maandZichtbaar[i]);
+  const nu = new Date().getMonth();
+  const wis = w => `<button type="button" class="kop-x" data-wis="${w}" title="Terug naar alles">✕</button>`;
+  let kop = '<tr><th class="th-sticky th-hoek">' + (sorteerRvoRub ? wis('rub') : '') + 'Rubriek</th>'
+          + '<th class="th-sticky th-hoek">' + (sorteerRvoGrp ? wis('grp') : '') + 'Groep</th><th class="th-sticky th-hoek">Item</th>';
+  if(jaarWeergave) jarenLijst.forEach(j=>{ kop += `<th class="th-totaal">${j}</th>`; });
+  else {
+    zichtbaar.forEach(i=>{ kop += `<th class="th-mnd${i===nu?' nu':''}">${maandNamen[i]}</th>`; });
+    kop += '<th class="th-totaal th-eind">Totaal</th>';
   }
-  headHtml += '</tr>';
-  thead.innerHTML = headHtml;
-  const jaarUitkomsten = jaarWeergave ? jarenLijst.map(j=> berekenRvoJaarTotalen(state.jaren[j].maanden)) : null;
-  // Per maand: gas (uit Locatie 207 "Gas totaal"), stroom inkoop, teruggeleverde elektra (negatief).
-  const rijen = maanden.map(m=>{
-    const gas = m.gastot||0;
-    const stroomInkoop = m.inkoop||0;
-    const teruggeleverd = -(m.geleverd||0); // negatief: dit wordt terugverkocht, niet verbruikt
-    const b = bereken(m);
-    const ketelgas = b.ketelgas||0; // verbruik-kant: gas dat rechtstreeks naar de ketel gaat (geen WKK)
-    const gasWarmte = b.gasWarmte||0; // verbruik-kant: WKK-gasdeel toegerekend aan warmteproductie
-    const co2Gastot = co2Gas(gas);
-    const co2StroomInkoop = co2Elektra(stroomInkoop);
-    const co2Teruggeleverd = co2Elektra(teruggeleverd);
-    const co2Ketelgas = co2Gas(ketelgas);
-    const co2GasWarmte = co2Gas(gasWarmte);
-    const co2Aanvoer = co2Gastot + co2StroomInkoop + co2Teruggeleverd;
-    // Plug: overige bedrijfslast = wat er nog nodig is zodat verbruik-totaal = aanvoer-totaal.
-    const co2OverigeBedrijfslast = co2Aanvoer - co2Ketelgas - co2GasWarmte;
-    return {
-      gas, stroomInkoop, teruggeleverd, ketelgas, gasWarmte,
-      co2Gas: co2Gastot, co2StroomInkoop, co2Teruggeleverd, co2Ketelgas, co2GasWarmte,
-      co2Aanvoer, co2OverigeBedrijfslast,
-      co2VerbruikTotaal: co2Ketelgas + co2GasWarmte + co2OverigeBedrijfslast,
-      aardgasEquivalent: co2NaarAardgas(co2Ketelgas + co2GasWarmte + co2OverigeBedrijfslast)
-    };
+  thead.innerHTML = kop + '</tr>';
+  const ctxHuidig = rvoContext(jaar);
+  const ctxJaren = jaarWeergave ? jarenLijst.map(j=> rvoContext(j)) : null;
+  const items = rvoItems();
+  // Regels: met gekozen groep alle items, anders 1 samenvattende regel per groep
+  const regels = [];
+  const groepen = [];
+  items.forEach(it=>{
+    let g = groepen.find(x=> x.rub===it.rub && x.grp===it.grp);
+    if(!g){ g = {rub:it.rub, grp:it.grp, items:[]}; groepen.push(g); }
+    g.items.push(it);
   });
-  function totVeld(key){ return rijen.reduce((s,r)=>s+r[key],0); }
-  function totaalKolommen(key, cls){
-    cls = cls || 'wit th-totaal';
-    if(jaarWeergave) return jaarUitkomsten.map(u=> `<td class="${cls}">${fmt(u[key],0)}</td>`).join('');
-    return `<td class="${cls}">${fmt(totVeld(key),0)}</td>`;
-  }
-  const naamTt = (label, uitleg) => `<td class="naam"><span class="tt tt-formule" data-tt="${uitleg}">${label}</span></td>`;
-  const co2Cel = (co2Waarde, ruweWaarde, eenheid) => `<td class="groen" style="text-align:right;padding:5px 6px;"><span class="tt" data-tt="${fmt(ruweWaarde,0)} ${eenheid}">${fmt(co2Waarde,0)}</span></td>`;
-  const legeKolommen = (jaarWeergave ? jarenLijst.length : maanden.length) + 1;
-  const aanvoerIngeklapt = !!groepStatus.rvo['Aanvoer'];
-  const aanvoerPijl = aanvoerIngeklapt ? '&#9656;' : '&#9662;';
-  const verbruikIngeklapt = !!groepStatus.rvo['Verbruik'];
-  const verbruikPijl = verbruikIngeklapt ? '&#9656;' : '&#9662;';
-  let bodyHtml = '';
-  bodyHtml += `<tr class="groep-scheiding" data-groep="Aanvoer" data-tabel="rvo"><td class="groep-label">Aanvoer<span class="groep-pijl">${aanvoerPijl}</span></td>${'<td></td>'.repeat(legeKolommen)}</tr>`;
-  if(!aanvoerIngeklapt){
-  bodyHtml += `<tr class="rubriek-rij">${naamTt('Gas CO2 (kg)', '31,65 ÷ 1000 × Gas (m³) × 56,2. Beweeg over een waarde voor het aantal m³ (uit Locatie 207).')}`;
-  if(!jaarWeergave) rijen.forEach(r=> bodyHtml += co2Cel(r.co2Gas, r.gas, 'm³'));
-  bodyHtml += totaalKolommen('co2Gas') + '</tr>';
-  bodyHtml += `<tr class="rubriek-rij">${naamTt('Stroom inkoop CO2 (kg)', '3,6 ÷ 1000 × Stroom inkoop (kWh) × 56,2. Beweeg over een waarde voor het aantal kWh (uit Locatie 207).')}`;
-  if(!jaarWeergave) rijen.forEach(r=> bodyHtml += co2Cel(r.co2StroomInkoop, r.stroomInkoop, 'kWh'));
-  bodyHtml += totaalKolommen('co2StroomInkoop') + '</tr>';
-  bodyHtml += `<tr class="rubriek-rij">${naamTt('Teruggeleverde elektra CO2 (kg)', '3,6 ÷ 1000 × Teruggeleverde elektra (kWh, negatief) × 56,2. Beweeg over een waarde voor het aantal kWh (uit Locatie 207).')}`;
-  if(!jaarWeergave) rijen.forEach(r=> bodyHtml += co2Cel(r.co2Teruggeleverd, r.teruggeleverd, 'kWh'));
-  bodyHtml += totaalKolommen('co2Teruggeleverd') + '</tr>';
-  bodyHtml += `<tr class="totaal">${naamTt('Totaal CO2 (kg)', 'Gas CO2 + Stroom inkoop CO2 + Teruggeleverde elektra CO2.')}`;
-  if(!jaarWeergave) rijen.forEach(r=> bodyHtml += `<td style="text-align:right;padding:5px 6px;">${fmt(r.co2Aanvoer,0)}</td>`);
-  bodyHtml += totaalKolommen('co2Aanvoer', 'th-totaal') + '</tr>';
-  }
-  bodyHtml += `<tr class="groep-scheiding" data-groep="Verbruik" data-tabel="rvo"><td class="groep-label">Verbruik<span class="groep-pijl">${verbruikPijl}</span></td>${'<td></td>'.repeat(legeKolommen)}</tr>`;
-  if(!verbruikIngeklapt){
-  bodyHtml += `<tr class="rubriek-rij">${naamTt('Ketelgas CO2 (kg)', '31,65 ÷ 1000 × Ketelgas (m³) × 56,2. Beweeg over een waarde voor het aantal m³ ketelgas (uit Locatie 207).')}`;
-  if(!jaarWeergave) rijen.forEach(r=> bodyHtml += co2Cel(r.co2Ketelgas, r.ketelgas, 'm³'));
-  bodyHtml += totaalKolommen('co2Ketelgas') + '</tr>';
-  bodyHtml += `<tr class="rubriek-rij">${naamTt('Gas voor warmte CO2 (kg)', '31,65 ÷ 1000 × Gas voor warmte (m³) × 56,2. Beweeg over een waarde voor het aantal m³ (uit Locatie 207).')}`;
-  if(!jaarWeergave) rijen.forEach(r=> bodyHtml += co2Cel(r.co2GasWarmte, r.gasWarmte, 'm³'));
-  bodyHtml += totaalKolommen('co2GasWarmte') + '</tr>';
-  const apparatenHuidigJaar = berekenApparatenCo2(maanden);
-  const apparatenPerJaar = jaarWeergave ? jarenLijst.map(j=> berekenApparatenCo2(state.jaren[j].maanden)) : null;
-  // Verdeel het jaartotaal per apparaat evenredig (proportioneel) over de maanden, volgens het
-  // werkelijke maandpatroon van de overige bedrijfslast — zo blijft ook per maand Aanvoer = Verbruik.
-  const overigeJaarTotaal = rijen.reduce((s,r)=> s + r.co2OverigeBedrijfslast, 0);
-  const maandGewichten = rijen.map(r=> overigeJaarTotaal ? (r.co2OverigeBedrijfslast/overigeJaarTotaal) : (1/(maanden.length||1)));
-  apparatenHuidigJaar.forEach((app, ai)=>{
-    bodyHtml += `<tr class="rubriek-rij">${naamTt(app.label, 'Uit de Apparatenlijst (tabblad RVO informatieplicht 207). Het jaartotaal wordt evenredig verdeeld over de maanden, volgens het maandpatroon van de overige bedrijfslast.')}`;
-    if(!jaarWeergave){
-      rijen.forEach((r,i)=>{
-        const maandCo2 = app.co2 * maandGewichten[i];
-        const maandKwh = app.kwh * maandGewichten[i];
-        bodyHtml += co2Cel(maandCo2, maandKwh, 'kWh');
-      });
-      bodyHtml += `<td class="wit th-totaal">${fmt(app.co2,0)}</td>`;
+  groepen.forEach(g=>{
+    if(sorteerRvoRub && g.rub!==sorteerRvoRub) return;
+    if(sorteerRvoGrp && g.grp!==sorteerRvoGrp) return;
+    if(sorteerRvoGrp){
+      g.items.forEach(it=> regels.push({rub:g.rub, grp:g.grp, label:it.label, tt:it.tt, fm:it.m, fy:it.y, dec:it.dec}));
     } else {
-      apparatenPerJaar.forEach(jaarApps=> bodyHtml += `<td class="wit th-totaal">${fmt(jaarApps[ai].co2,0)}</td>`);
+      const sam = rvoSamen()[g.rub+'|'+g.grp] || {label:g.items[0].label, soort:'eerste'};
+      let fm = null, fy = null;
+      if(sam.soort==='som'){ fm = (c,i)=> g.items.reduce((t,it)=> t + it.m(c,i), 0); fy = c=> g.items.reduce((t,it)=> t + it.y(c), 0); }
+      else if(sam.soort==='eerste'){ fm = g.items[0].m; fy = g.items[0].y; }
+      else if(sam.soort==='laatste'){ const l = g.items[g.items.length-1]; fm = l.m; fy = l.y; }
+      regels.push({rub:g.rub, grp:g.grp, label:sam.label, tt:'', fm, fy, dec:0});
     }
-    bodyHtml += '</tr>';
   });
-  bodyHtml += `<tr class="totaal">${naamTt('Totaal CO2 verbruik (kg)', 'Ketelgas CO2 + Gas voor warmte CO2 + Overige bedrijfslast CO2 (= som van de Apparatenlijst-regels) samen — moet gelijk zijn aan Totaal CO2 (aanvoer) hierboven, ook per maand.')}`;
-  if(!jaarWeergave) rijen.forEach(r=> bodyHtml += `<td style="text-align:right;padding:5px 6px;">${fmt(r.co2Ketelgas + r.co2GasWarmte + r.co2OverigeBedrijfslast,0)}</td>`);
-  bodyHtml += totaalKolommen('co2VerbruikTotaal', 'th-totaal') + '</tr>';
-  bodyHtml += `<tr class="rubriek-rij">${naamTt('Aardgas-equivalent totaal verbruik (m³)', 'Omgekeerde van de gas-CO2-formule: Totaal CO2 verbruik ÷ (31,65 ÷ 1000 × 56,2). Het aantal m³ aardgas dat dezelfde hoeveelheid CO2 zou uitstoten.')}`;
-  if(!jaarWeergave) rijen.forEach(r=> bodyHtml += `<td class="groen" style="text-align:right;padding:5px 6px;">${fmt(r.aardgasEquivalent,0)}</td>`);
-  bodyHtml += totaalKolommen('aardgasEquivalent') + '</tr>';
-  }
-  const teeltIngeklapt = !!groepStatus.rvo['Teelt'];
-  const teeltPijl = teeltIngeklapt ? '&#9656;' : '&#9662;';
-  bodyHtml += `<tr class="groep-scheiding" data-groep="Teelt" data-tabel="rvo"><td class="groep-label">Verdeling per teelt<span class="groep-pijl">${teeltPijl}</span></td>${'<td></td>'.repeat(legeKolommen)}</tr>`;
-  if(!teeltIngeklapt){
-    const jaarAardgasPerJaar = jaarWeergave ? jarenLijst.map(j=> aardgasEquivalentPerMaand(state.jaren[j].maanden)) : null;
-    const pctPerTeelt = {};
-    TEELTEN.forEach(t=>{ pctPerTeelt[t.key] = [...Array(12)].map((_,i)=> state['teelt_'+t.key+'_pct_'+i]||0); });
-    TEELTEN.forEach(t=>{
-      const pctArr = pctPerTeelt[t.key];
-      bodyHtml += `<tr class="rubriek-rij">${naamTt(t.naam + ' &mdash; aardgasequivalent (m³)', 'Percentage per maand (Instellingen &rarr; Omrekenfactoren) &times; Aardgas-equivalent totaal verbruik van die maand.')}`;
-      if(!jaarWeergave){
-        rijen.forEach((r,i)=>{
-          const v = (pctArr[i]/100) * r.aardgasEquivalent;
-          bodyHtml += `<td class="groen" style="text-align:right;padding:5px 6px;">${fmt(v,0)}</td>`;
-        });
-        const totJaar = rijen.reduce((s,r,i)=> s + (pctArr[i]/100)*r.aardgasEquivalent, 0);
-        bodyHtml += `<td class="wit th-totaal">${fmt(totJaar,0)}</td>`;
-      } else {
-        jarenLijst.forEach((j,ji)=>{
-          const totJaar = jaarAardgasPerJaar[ji].reduce((s,v,i)=> s + (pctArr[i]/100)*v, 0);
-          bodyHtml += `<td class="wit th-totaal">${fmt(totJaar,0)}</td>`;
-        });
-      }
-      bodyHtml += '</tr>';
-    });
-    bodyHtml += `<tr class="totaal">${naamTt('Totaal verdeeld per teelt (m³)', 'Som van alle teelten samen &mdash; moet gelijk zijn aan Aardgas-equivalent totaal verbruik hierboven.')}`;
-    if(!jaarWeergave){
-      rijen.forEach((r,i)=>{
-        const som = TEELTEN.reduce((s,t)=> s + (pctPerTeelt[t.key][i]/100)*r.aardgasEquivalent, 0);
-        bodyHtml += `<td style="text-align:right;padding:5px 6px;">${fmt(som,0)}</td>`;
-      });
-      const totAlles = rijen.reduce((s,r,i)=> s + TEELTEN.reduce((s2,t)=> s2 + (pctPerTeelt[t.key][i]/100)*r.aardgasEquivalent, 0), 0);
-      bodyHtml += `<td class="th-totaal">${fmt(totAlles,0)}</td>`;
+  const celHtml = (v, dec, extra)=>{
+    if(v===null || v===undefined) return `<td${extra||''}></td>`;
+    if(!v) return `<td${extra||''}><span class="leeg">—</span></td>`;
+    const inh = dec===3 ? `<span class="tt" data-tt="${fmt(v,3)} m³ gas/stuk = ${fmt(co2Gas(v),1)} kg CO2/stuk">${fmt(v,3)}</span>` : fmt(v,dec);
+    return `<td class="${v<0?'neg':''}${extra? ' th-totaal':''}">${inh}</td>`;
+  };
+  let html = '';
+  let vorig = null;
+  regels.forEach(r=>{
+    const nieuweRub = !vorig || vorig.rub!==r.rub;
+    const nieuweGrp = nieuweRub || vorig.grp!==r.grp;
+    const cls = ((nieuweRub ? 'sec-start ' : '') + (nieuweGrp ? 'grp-start ' : '') + (/^Totaal CO2/.test(r.label) ? 'co2-gelijk' : '')).trim();
+    const labelHtml = r.tt ? `<span class="tt" data-tt="${r.tt}">${r.label}</span>` : r.label;
+    html += `<tr${cls ? ` class="${cls}"` : ''}>`
+      + `<td class="naam lbl lbl-loc" data-rub="${r.rub}" title="Klik om alleen ${r.rub} te tonen">${r.rub}</td>`
+      + `<td class="naam lbl lbl-grp${nieuweGrp ? '' : ' herhaal'}" data-grp="${r.grp}" title="${sorteerRvoGrp ? 'Klik om alle groepen weer te tonen' : 'Klik om de items van ' + r.grp + ' te zien'}">${r.grp}</td>`
+      + `<td class="naam">${labelHtml}</td>`;
+    if(jaarWeergave){
+      ctxJaren.forEach(c=>{ html += celHtml(r.fy ? r.fy(c) : null, r.dec, ' '); });
     } else {
-      jarenLijst.forEach((j,ji)=>{
-        const totAlles = jaarAardgasPerJaar[ji].reduce((s,v,i)=> s + TEELTEN.reduce((s2,t)=> s2 + (pctPerTeelt[t.key][i]/100)*v, 0), 0);
-        bodyHtml += `<td class="th-totaal">${fmt(totAlles,0)}</td>`;
-      });
+      zichtbaar.forEach(i=>{ html += celHtml(r.fm ? r.fm(ctxHuidig, i) : null, r.dec); });
+      html += celHtml(r.fy ? r.fy(ctxHuidig) : null, r.dec, ' ');
     }
-    bodyHtml += '</tr>';
-    const m3PerStukCel = (m3PerStuk) => `<td class="groen" style="text-align:right;padding:5px 6px;"><span class="tt" data-tt="${fmt(co2Gas(m3PerStuk),1)} kg CO2/stuk">${fmt(m3PerStuk,3)}</span></td>`;
-    TEELTEN.forEach(t=>{
-      const stuks = state['teelt_'+t.key+'_stuks']||0;
-      const pctArr = pctPerTeelt[t.key];
-      bodyHtml += `<tr class="rubriek-rij">${naamTt(t.naam + ' &mdash; m³ gas/stuk (jaartotaal)', 'Jaartotaal aardgasequivalent voor deze teelt gedeeld door het aantal stuks. Beweeg over de waarde voor het aantal kg CO2/stuk.')}`;
-      if(!jaarWeergave){
-        const totJaarM3 = rijen.reduce((s,r,i)=> s + (pctArr[i]/100)*r.aardgasEquivalent, 0);
-        const m3PerStuk = stuks ? totJaarM3/stuks : 0;
-        bodyHtml += m3PerStukCel(m3PerStuk);
-        bodyHtml += '<td></td>'.repeat(maanden.length-1);
-      } else {
-        jarenLijst.forEach((j,ji)=>{
-          const totJaarM3 = jaarAardgasPerJaar[ji].reduce((s,v,i)=> s + (pctArr[i]/100)*v, 0);
-          const m3PerStuk = stuks ? totJaarM3/stuks : 0;
-          bodyHtml += m3PerStukCel(m3PerStuk);
-        });
-      }
-      bodyHtml += '</tr>';
-    });
-  }
-  tbody.innerHTML = bodyHtml;
-  tbody.querySelectorAll('tr.groep-scheiding[data-tabel="rvo"]').forEach(tr=>{
-    tr.addEventListener('click', ()=>{
-      const naam = tr.getAttribute('data-groep');
-      groepStatus.rvo[naam] = !groepStatus.rvo[naam];
-      render();
-    });
+    html += '</tr>';
+    vorig = r;
   });
+  tbody.innerHTML = html || `<tr><td class="naam" colspan="${3 + (jaarWeergave ? jarenLijst.length : zichtbaar.length+1)}">Geen regels voor deze combinatie.</td></tr>`;
 }
+document.getElementById('tbodyRvoNieuw').addEventListener('click', e=>{
+  const td = e.target.closest('td.lbl');
+  if(!td) return;
+  if(td.hasAttribute('data-rub')){ const w = td.getAttribute('data-rub'); sorteerRvoRub = (sorteerRvoRub===w) ? null : w; }
+  else if(td.hasAttribute('data-grp')){ const w = td.getAttribute('data-grp'); sorteerRvoGrp = (sorteerRvoGrp===w) ? null : w; }
+  else return;
+  renderRvoNieuw();
+});
+document.getElementById('theadRvoNieuw').addEventListener('click', e=>{
+  const b = e.target.closest('button[data-wis]');
+  if(!b) return;
+  if(b.getAttribute('data-wis')==='rub') sorteerRvoRub = null; else sorteerRvoGrp = null;
+  renderRvoNieuw();
+});
 // ---------- Instellingen: verdeling energieverbruik per teelt ----------
 function renderTeeltVerdeling(){
   const thead = document.getElementById('theadTeeltVerdeling');
