@@ -702,6 +702,7 @@
       <label for="jaarSelectRvoNieuw">Jaar</label>
       <select id="jaarSelectRvoNieuw"></select>
       <button class="jaar-nieuw" id="jaarToevoegenRvoNieuw" type="button" title="Nieuw jaar toevoegen">+</button>
+      <button class="actie" id="rapportMakenKnop" type="button" style="margin-left:14px;">Rapport maken (gekozen jaar)</button>
       <div class="weergave-toggle" id="rvoNieuwWeergaveToggle" style="margin-left:14px;">
         <button type="button" class="weergave-optie" data-weergave="maand">Per maand (+ totaal)</button>
         <button type="button" class="weergave-optie" data-weergave="jaar">Jaartotaal</button>
@@ -765,6 +766,13 @@
               + Rapport toevoegen (PDF)
               <input type="file" id="rvoRapportUpload" accept="application/pdf" style="display:none;">
             </label>
+            <label class="actie secundair" style="cursor:pointer;margin-left:8px;">
+              Plattegrond uploaden (afbeelding)
+              <input type="file" id="rvoPlattegrondUpload" accept="image/*" style="display:none;">
+            </label>
+            <button class="actie secundair" id="rvoPlattegrondBewerk" type="button" style="margin-left:8px;display:none;">Nummers plaatsen / bewerken</button>
+            <button class="actie secundair" id="rvoPlattegrondWis" type="button" style="margin-left:8px;display:none;">Plattegrond verwijderen</button>
+            <span id="rvoPlattegrondStatus" class="sub" style="margin-left:10px;"></span>
           </div>
           <div id="rvoRapportenLijst"></div>
         </div>
@@ -1244,7 +1252,7 @@
       </div>
     </div>
   </div>
-  <footer id="versieFooter">Alles wordt automatisch opgeslagen in je browser. Gegevens blijven lokaal. &mdash; Versie: 4 december 2026, 11:00</footer>
+  <footer id="versieFooter">Alles wordt automatisch opgeslagen in je browser. Gegevens blijven lokaal. &mdash; Versie: 4 december 2026, 13:00</footer>
 </div>
 </div>
 <script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-app-compat.js"></script>
@@ -1747,7 +1755,8 @@ function basisJson(){ return JSON.stringify(state, (k,v)=> k==='opgeslagenOp' ? 
 function saveState(){
   const basis = basisJson();
   if(basis !== laatsteBasisJson){ laatsteBasisJson = basis; state.opgeslagenOp = Date.now(); }
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+  catch(err){ console.warn('Lokaal opslaan mislukt (vol):', err); if(!window._quotaGemeld){ window._quotaGemeld = true; alert('Let op: de lokale opslag in deze browser is vol. De gegevens worden nog wel online (Firebase) bewaard. Verwijder grote bestanden, zoals PDF-rapporten of de plattegrond, om dit op te lossen.'); } }
   if(typeof firebaseOpslaanGedebouncet === 'function') firebaseOpslaanGedebouncet();
 }
 let state = loadState();
@@ -2187,6 +2196,7 @@ function render(){
   renderWkkKostprijs();
   renderTeeltVerdeling();
   try{ renderRvoNieuw(); }catch(err){ console.error('RVO nieuw:', err); }
+  try{ toonPlattegrondStatus(); }catch(err){}
   renderRvoApparaten();
   renderRvoRapporten();
   renderRvoTransport();
@@ -4831,6 +4841,490 @@ document.getElementById('theadRvoNieuw').addEventListener('click', e=>{
   if(b.getAttribute('data-wis')==='rub') sorteerRvoRub = null; else sorteerRvoGrp = null;
   renderRvoNieuw();
 });
+// ---------- Rapport onderzoeksplicht (netjes, per gekozen jaar, afdrukbaar als PDF) ----------
+function rapportData(jaar){
+  const maanden = (state.jaren[jaar] && state.jaren[jaar].maanden) || [];
+  const KWH_PER_M3 = 8.79;
+  const mnd = maanden.map(m=>{
+    const b = bereken(m);
+    const eigen = (m.prod||0) - (m.geleverd||0);
+    return { naam:m.naam, inkoop:m.inkoop||0, eigen, prod:m.prod||0, geleverd:m.geleverd||0, gastot:m.gastot||0,
+      ketel:b.ketelgas||0, warmte:b.gasWarmte||0, gasElektra:b.gasElektra||0, draaiuren:m.draaiuren||0 };
+  });
+  const S = k => mnd.reduce((t,r)=> t + (r[k]||0), 0);
+  const d = { jaar, mnd, KWH_PER_M3,
+    inkoop:S('inkoop'), eigen:S('eigen'), prod:S('prod'), geleverd:S('geleverd'), gastot:S('gastot'),
+    ketel:S('ketel'), warmte:S('warmte'), gasElektra:S('gasElektra'), draaiuren:S('draaiuren') };
+  d.elektraTotaal = d.inkoop + d.eigen;
+  d.aardgasEq = d.ketel + d.warmte;
+  const ctx = rvoContext(jaar);
+  d.ctx = ctx;
+  d.apps = (state.rvoApparaten||[]).map((r,i)=> ({ r, kwh: ctx.apps[i] ? ctx.apps[i].kwh : 0 }));
+  const perProces = {poot:0, klimaat:0, belichten:0, overig:0};
+  d.apps.forEach(a=>{
+    const p = String(a.r.proces||'');
+    if(a.r.overig) return;
+    if(p.startsWith('1.')) perProces.poot += a.kwh;
+    else if(p.startsWith('4.')) perProces.belichten += a.kwh;
+    else perProces.klimaat += a.kwh;
+  });
+  perProces.overig = d.elektraTotaal - perProces.poot - perProces.klimaat - perProces.belichten;
+  d.perProces = perProces;
+  const handm = d.apps.filter(a=> !a.r.overig && /handmatig/i.test(a.r.aansturing||'')).reduce((t,a)=>t+a.kwh,0);
+  d.pctGestuurd = d.elektraTotaal ? Math.round((d.elektraTotaal - handm - Math.max(0,perProces.overig)) / d.elektraTotaal * 100) : 0;
+  const alleJaren = alleJarenSorted();
+  d.draaiurenCumulatief = alleJaren.filter(j=> +j <= +jaar).reduce((t,j)=> t + ((state.jaren[j].maanden||[]).reduce((s,m)=> s + (+m.draaiuren||0),0)), 0);
+  const koud = [0,1,2,3,10,11];
+  const eqM = mnd.map(r=> r.ketel + r.warmte + (r.inkoop + r.eigen)/KWH_PER_M3);
+  const eqTot = eqM.reduce((a,b)=>a+b,0);
+  d.pctKoud = eqTot ? Math.round(koud.reduce((t,i)=> t + (eqM[i]||0),0)/eqTot*100) : 0;
+  d.eqM = eqM;
+  return d;
+}
+function rapportSvgProfiel(d){
+  const W=640,H=300,L=60,B=40,T=16,R=16;
+  const reeksen = [
+    {k:'inkoop', n:'Elektriciteit: ingekocht', c:'#1f4e8c', f:r=> r.inkoop/d.KWH_PER_M3},
+    {k:'eigen', n:'Elektriciteit: zelf opgewekt (intern)', c:'#e8552b', f:r=> Math.max(0,r.eigen)/d.KWH_PER_M3},
+    {k:'ketel', n:'Aardgas: inkoop t.b.v. ketel', c:'#f2c230', f:r=> Math.max(0,r.ketel)},
+    {k:'warmte', n:'Warmte aardgasequivalent: restproduct WKK', c:'#5aa02c', f:r=> Math.max(0,r.warmte)}
+  ];
+  const tot = d.mnd.map(r=> reeksen.reduce((t,s)=> t + s.f(r),0));
+  const max = Math.max(1000, ...tot);
+  const stap = Math.pow(10, Math.floor(Math.log10(max))) * (max/Math.pow(10,Math.floor(Math.log10(max))) > 5 ? 2 : (max/Math.pow(10,Math.floor(Math.log10(max))) > 2 ? 1 : 0.5));
+  const top = Math.ceil(max/stap)*stap;
+  const bw = (W-L-R)/12;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:640px;font-family:Arial,sans-serif;font-size:10px;">`;
+  for(let v=0; v<=top+0.1; v+=stap){
+    const y = T + (H-T-B) * (1 - v/top);
+    svg += `<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="#ddd"/><text x="${L-6}" y="${y+3}" text-anchor="end" fill="#444">${fmt(v)}</text>`;
+  }
+  d.mnd.forEach((r,i)=>{
+    let y0 = H-B;
+    reeksen.forEach(s=>{
+      const h = (H-T-B) * s.f(r)/top;
+      svg += `<rect x="${L+i*bw+bw*0.15}" y="${y0-h}" width="${bw*0.7}" height="${h}" fill="${s.c}"/>`;
+      y0 -= h;
+    });
+    svg += `<text x="${L+i*bw+bw/2}" y="${H-B+14}" text-anchor="middle" fill="#444">${String(r.naam||'').slice(0,3).toLowerCase()}</text>`;
+  });
+  svg += `<text x="${(L+W-R)/2}" y="${H-6}" text-anchor="middle" fill="#444">Maand (${d.jaar})</text></svg>`;
+  const leg = reeksen.slice().reverse().map(s=> `<span style="display:inline-block;margin-right:14px;font-size:11px;"><span style="display:inline-block;width:10px;height:10px;background:${s.c};margin-right:4px;"></span>${s.n}</span>`).join('');
+  return svg + `<div style="margin-top:4px;">${leg}</div>`;
+}
+function rapportSvgPerStuk(d){
+  const items = rvoItems().filter(it=> it.grp==='Per stuk');
+  const waarden = items.map(it=> ({n:it.label.replace(' — m³ gas/stuk',''), v: it.y(d.ctx)}));
+  const W=640,H=260,L=60,B=36,T=16,R=16;
+  const max = Math.max(0.01, ...waarden.map(w=>w.v));
+  const top = Math.ceil(max*10/ (max>1?1:1))/10 || 0.1;
+  const topV = max>1 ? Math.ceil(max) : Math.ceil(max*10)/10;
+  const bw = (W-L-R)/waarden.length;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:640px;font-family:Arial,sans-serif;font-size:10px;">`;
+  for(let i=0;i<=5;i++){
+    const v = topV*i/5, y = T + (H-T-B)*(1-i/5);
+    svg += `<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="#ddd"/><text x="${L-6}" y="${y+3}" text-anchor="end" fill="#444">${fmt(v,2)}</text>`;
+  }
+  waarden.forEach((w,i)=>{
+    const h = (H-T-B)*w.v/topV;
+    svg += `<rect x="${L+i*bw+bw*0.25}" y="${H-B-h}" width="${bw*0.5}" height="${h}" fill="#1f4e8c"/>`
+         + `<text x="${L+i*bw+bw/2}" y="${H-B-h-4}" text-anchor="middle" fill="#222">${fmt(w.v,3)}</text>`
+         + `<text x="${L+i*bw+bw/2}" y="${H-B+14}" text-anchor="middle" fill="#444">${w.n}</text>`;
+  });
+  return svg + '</svg>';
+}
+function maakRapportHtml(jaar){
+  const d = rapportData(jaar);
+  const vandaag = new Date().toLocaleDateString('nl-NL',{day:'numeric',month:'long',year:'numeric'});
+  const n0 = v=> fmt(v,0);
+  const pct = (a,b)=> b ? Math.round(a/b*100) : 0;
+  const pEigen = pct(d.eigen, d.elektraTotaal), pTerug = pct(d.geleverd, d.prod);
+  const pWkkWarmte = pct(d.warmte, d.aardgasEq);
+  const pp = d.perProces, ptot = d.elektraTotaal || 1;
+  const verl = d.apps.filter(a=> String(a.r.proces||'').startsWith('4.') && !a.r.overig);
+  const verlTekst = verl.map(a=> `${a.r.aantal} ${a.r.type||a.r.machine}`).join(' en ');
+  const CO2g = v=> co2Gas(v), CO2e = v=> co2Elektra(v);
+  const gasEl = d.gasElektra, gasWa = d.warmte, gasKe = d.ketel;
+  const co2GasTot = CO2g(gasEl)+CO2g(gasWa)+CO2g(gasKe), co2ElTot = CO2e(d.elektraTotaal);
+  const heeftData = d.mnd.some(r=> r.gastot || r.inkoop || r.prod);
+  const tel = {h:0};
+  const kop = t=> `<h1>${t}</h1>`;
+  const procRij = (r,i)=> `<tr><td>207</td><td>${r.proces||''}</td><td>${r.machine||'Overige'}</td><td>${r.type||''}</td><td class="r">${r.jaar||''}</td><td class="r">${r.aantal||''}</td><td>${r.aansturing||''}</td><td class="r">${fmt(r.vermogen||0,2)}</td><td class="r">${fmt(r.bedrijfstijd||0)}</td><td class="r">${n0(d.apps[i].kwh)}</td></tr>`;
+  const transport = (state.rvoInternTransport||[]).map(r=> `<tr><td>207</td><td>${r.machine||''}</td><td>${r.type||''}</td><td class="r">${r.jaar||''}</td><td class="r">${r.aantal||''}</td><td>${r.beweging||''}</td><td class="r">${fmt(r.vermogen||0,2)}</td><td class="r">${fmt(r.bedrijfstijd||0)}</td></tr>`).join('');
+  const sleutel = ctx=> ctx;
+  const css = `
+  @page{size:A4;margin:20mm 18mm 20mm 18mm;@bottom-center{content:counter(page);font:10pt Arial;color:#555;}}
+  @page landscape{size:A4 landscape;}
+  *{box-sizing:border-box;}
+  body{font-family:Arial,Helvetica,sans-serif;font-size:11pt;line-height:1.45;color:#1b1b1b;margin:0;background:#e9ecef;}
+  .blad{background:#fff;max-width:210mm;margin:12px auto;padding:20mm 18mm;box-shadow:0 2px 10px rgba(0,0,0,.25);}
+  .breed{max-width:297mm;}
+  h1{font-size:19pt;color:#1f4e3d;border-bottom:3px solid #2f7d4f;padding-bottom:5px;margin:0 0 14px;}
+  h2{font-size:13pt;color:#1f4e3d;margin:20px 0 6px;}
+  p{margin:6px 0;} ul{margin:4px 0 8px 18px;padding:0;} li{margin:2px 0;}
+  table{border-collapse:collapse;width:100%;font-size:9.5pt;margin:8px 0;}
+  th,td{border:1px solid #444;padding:4px 6px;vertical-align:top;} th{background:#e6f0ea;text-align:center;}
+  td.r{text-align:right;white-space:nowrap;} .totaal td{font-weight:bold;background:#eef3f0;}
+  .bijschrift{font-size:9.5pt;color:#444;margin:2px 0 14px;font-style:italic;}
+  .bron{font-size:9pt;color:#555;}
+  .voorblad{text-align:center;padding-top:40mm;min-height:250mm;}
+  .voorblad .titel{font-size:30pt;color:#1f4e3d;font-weight:bold;margin-bottom:6px;}
+  .voorblad .jaar{font-size:18pt;color:#2f7d4f;margin-bottom:40px;}
+  .voorblad table{width:auto;margin:0 auto;font-size:12pt;text-align:left;} .voorblad td{border:none;border-bottom:1px solid #cfd8d3;padding:6px 14px;}
+  .voorblad td:first-child{color:#555;}
+  .toc{list-style:none;margin:0;padding:0;} .toc li{padding:3px 0;border-bottom:1px dotted #aaa;} .toc li.sub{padding-left:22px;font-size:10.5pt;border:none;}
+  .check{background:#fff3b0;} 
+  .balk{position:sticky;top:0;background:#1f4e3d;color:#fff;padding:10px 16px;font-size:11pt;z-index:5;display:flex;gap:14px;align-items:center;}
+  .balk button{background:#fff;color:#1f4e3d;border:0;border-radius:6px;padding:7px 14px;font-weight:bold;cursor:pointer;font-size:11pt;}
+  .balk span{opacity:.9;font-size:10pt;}
+  .waarschuwing{background:#fde8e8;border:1px solid #d33;padding:8px 12px;margin:8px 0;font-size:10pt;}
+  .kader{background:#f3f7f4;border-left:4px solid #2f7d4f;padding:8px 12px;margin:8px 0;}
+  @media print{
+    body{background:#fff;} .balk,.geenprint{display:none !important;}
+    .blad{box-shadow:none;margin:0;padding:0;max-width:none;page-break-after:always;}
+    .blad:last-child{page-break-after:auto;} .check{background:none;}
+    .landschap{page:landscape;}
+    h1,h2{page-break-after:avoid;} table,svg,tr{page-break-inside:avoid;}
+  }`;
+  const inh = [
+    ['1. Beschrijving van de locatie',0],['1.1 Beschrijving van de locatie',1],['1.2 Beschrijving productieapparatuur en -installaties',1],['1.3 Beschrijving intern transport',1],
+    ['2. Getroffen maatregelen',0],
+    ['3. Analyse energie- en warmtegebruik',0],['3.1 Basischeck Energiezorg',1],['3.2 Energiegebruiksprofielen',1],['3.3 Prestatiemaat',1],['3.4 Energie- en procesmonitoring',1],['3.5 Energiebalans',1],['3.6 Onbenutte warmtestromen',1],['3.7 Conclusie analyse energie- en warmtegebruik',1],
+    ['4. Analyse productieapparatuur en -installaties',0],['4.1 – 4.7 Analyse, BREF\'s, isolatiescan, aandrijfsystemen, conclusie',1],
+    ['5. Inventarisatie kosteneffectieve maatregelen',0],
+    ['6. Bijlagen',0],['6.1 Energiebeleid',1],['6.2 Tabel productieapparatuur en -installaties',1],['6.3 Tabel intern transport',1],['6.4 – 6.5 Tabellen maatregelen',1],['6.6 Tabel energiebalans',1],['6.7 Tabel geïdentificeerde maatregelen',1],['6.8 Overzicht CO₂ aanvoer en verbruik',1]
+  ].map(([t,s])=> `<li class="${s?'sub':''}">${t}</li>`).join('');
+  const tabel1 = `<table style="width:75%;"><tr><th style="text-align:left">MBA: Glastuinbouw</th><th>Eenheid</th><th>Jaar ${jaar}</th></tr>
+    <tr><td>Elektriciteit: ingekocht</td><td>kWh/jaar</td><td class="r">${n0(d.inkoop)}</td></tr>
+    <tr><td>Elektriciteit: zelf opgewekt (intern gebruik)</td><td>kWh/jaar</td><td class="r">${n0(d.eigen)}</td></tr>
+    <tr class="totaal"><td>Elektriciteit: totaal</td><td>kWh/jaar</td><td class="r">${n0(d.elektraTotaal)}</td></tr></table>
+    <table style="width:75%;"><tr><td>Aardgas: inkoop t.b.v. ketel</td><td>Nm³/jaar</td><td class="r">${n0(d.ketel)}</td></tr>
+    <tr><td>Warmte aardgasequivalent: restproduct van WKK</td><td>Nm³/jaar</td><td class="r">${n0(d.warmte)}</td></tr>
+    <tr><td>Overige aardgasequivalent</td><td>Nm³/jaar</td><td class="r">0</td></tr>
+    <tr class="totaal"><td>Totaal aardgasequivalent</td><td>Nm³/jaar</td><td class="r">${n0(d.aardgasEq)}</td></tr></table>`;
+  const balans = `
+   <table style="font-size:9pt;"><tr><th>GAS</th><th>Ingaand<br>(m³)</th><th>WKK</th><th>Klimaat-<br>systeem</th><th>Belichten</th><th>Overig</th><th>Verbruik<br>totaal</th><th>Uitstoot<br>kg CO₂</th></tr>
+    <tr><td>Gas WKK t.b.v. elektriciteit</td><td class="r">${n0(gasEl)}</td><td class="r">${n0(gasEl)}</td><td></td><td></td><td></td><td class="r">${n0(gasEl)}</td><td class="r">${n0(CO2g(gasEl))}</td></tr>
+    <tr><td>Gas WKK t.b.v. warmte</td><td class="r">${n0(gasWa)}</td><td></td><td class="r">${n0(gasWa)}</td><td></td><td></td><td class="r">${n0(gasWa)}</td><td class="r">${n0(CO2g(gasWa))}</td></tr>
+    <tr><td>Gas ketel</td><td class="r">${n0(gasKe)}</td><td></td><td class="r">${n0(gasKe)}</td><td></td><td></td><td class="r">${n0(gasKe)}</td><td class="r">${n0(CO2g(gasKe))}</td></tr>
+    <tr class="totaal"><td>Totaal gas</td><td class="r">${n0(gasEl+gasWa+gasKe)}</td><td class="r">${n0(gasEl)}</td><td class="r">${n0(gasWa+gasKe)}</td><td class="r">0</td><td class="r">0</td><td class="r">${n0(gasEl+gasWa+gasKe)}</td><td class="r">${n0(co2GasTot)}</td></tr></table>
+   <table style="font-size:9pt;"><tr><th>ELEKTRICITEIT (kWh)</th><th>Ingaand<br>ingekocht</th><th>WKK<br>opgewekt</th><th>Poot-<br>proces</th><th>Klimaat-<br>systeem</th><th>Belichten</th><th>Overig</th><th>Verbruik<br>totaal</th><th>Uitstoot<br>kg CO₂</th><th>Uitgaand<br>terug geleverd</th></tr>
+    <tr class="totaal"><td>Elektriciteit (kWh)</td><td class="r">${n0(d.inkoop)}</td><td class="r">${n0(-d.prod)}</td><td class="r">${n0(pp.poot)}</td><td class="r">${n0(pp.klimaat)}</td><td class="r">${n0(pp.belichten)}</td><td class="r">${n0(pp.overig)}</td><td class="r">${n0(d.elektraTotaal)}</td><td class="r">${n0(co2ElTot)}</td><td class="r">${n0(d.geleverd)}</td></tr></table>
+   <table style="font-size:9pt;"><tr><th>TOTALISATIE GAS EN ELEKTRICITEIT</th><th>Uitstoot kg CO₂</th></tr>
+    <tr><td>Gas</td><td class="r">${n0(co2GasTot)}</td></tr><tr><td>Elektriciteit</td><td class="r">${n0(co2ElTot)}</td></tr>
+    <tr class="totaal"><td>Totaal</td><td class="r">${n0(co2GasTot+co2ElTot)}</td></tr></table>
+   <table style="width:60%;font-size:9pt;margin-left:auto;margin-right:auto;"><tr><th colspan="5">Procentueel verbruik elektriciteit per proces</th></tr>
+    <tr><th>Pootproces</th><th>Klimaatsysteem</th><th>Belichten</th><th>Overig</th><th>Totaal</th></tr>
+    <tr><td class="r">${pct(pp.poot,ptot)}</td><td class="r">${pct(pp.klimaat,ptot)}</td><td class="r">${pct(pp.belichten,ptot)}</td><td class="r">${pct(pp.overig,ptot)}</td><td class="r">100</td></tr></table>`;
+  const ctxm = d.ctx;
+  const item = (grp, rub)=> rvoItems().filter(it=> (!rub||it.rub===rub) && (!grp||it.grp===grp));
+  const co2Tab = (()=>{
+    const rijen = rvoItems().filter(it=> it.grp!=='Per stuk').map(it=> {
+      const v = it.y(ctxm);
+      return `<tr><td>${it.rub}</td><td>${it.grp}</td><td>${it.label}</td><td class="r">${fmt(v,it.dec||0)}</td></tr>`;
+    }).join('');
+    return `<table style="width:80%;"><tr><th>Rubriek</th><th>Groep</th><th>Item</th><th>Jaar ${jaar}</th></tr>${rijen}</table>`;
+  })();
+  return `<!DOCTYPE html><html lang="nl"><head><meta charset="utf-8"><title>Rapportage onderzoeksplicht ${jaar} – Vollebregt 207</title><style>${css}</style></head><body>
+  <div class="balk"><button onclick="window.print()">Afdrukken / opslaan als PDF</button><span>Tip: de tekst hieronder kun je aanpassen voordat je afdrukt (klik in de tekst). Geel gemarkeerde stukken komen uit het rapport van 2023: controleer deze. Kies bij het afdrukken &quot;Opslaan als PDF&quot;.</span></div>
+  <div id="rapport" contenteditable="true">
+  ${heeftData ? '' : `<div class="blad"><div class="waarschuwing">Let op: voor ${jaar} zijn nog (bijna) geen cijfers ingevuld. Het rapport bevat daarom nog nullen.</div></div>`}
+  <div class="blad voorblad">
+    <div class="titel">Rapportage onderzoeksplicht</div><div class="jaar">Energiegegevens ${jaar}</div>
+    <table>
+      <tr><td>Locatie</td><td>P.J.J. Vollebregt BV</td></tr><tr><td>Adres</td><td>Legmeerdijk 207</td></tr>
+      <tr><td>Correspondentieadres</td><td>Legmeerdijk 250</td></tr><tr><td>MBA op locatie</td><td>Glastuinbouw</td></tr>
+      <tr><td>Contactpersoon</td><td>Arno Vollebregt</td></tr><tr><td>Datum</td><td>${vandaag}</td></tr>
+      <tr><td>Uitgevoerd door</td><td>Arno Vollebregt</td></tr>
+    </table>
+  </div>
+  <div class="blad"><h1>Inhoudsopgave</h1><ul class="toc">${inh}</ul></div>
+
+  <div class="blad"><h1>1. Beschrijving van de locatie</h1>
+   <h2>1.1 Beschrijving van de locatie</h2>
+   <table><tr><td style="width:32%"><b>Korte beschrijving van de bedrijfsactiviteiten</b></td><td>Het produceren, verkopen en afleveren van halfproducten (pluggen) en eindproducten (planten).</td></tr>
+   <tr><td><b>Milieubelastende activiteiten (afdeling 3.3 t/m 3.11 Besluit activiteiten leefomgeving, BAL)</b></td><td>Glastuinbouw (paragraaf 3.6.2 van het BAL).<br><span class="bron">Bron: iplo.nl, regels voor activiteiten, hoofdstuk 3 BAL, agrarische sector, glastuinbouw.</span></td></tr>
+   <tr><td><b>Beschrijving van de milieubelastende activiteiten</b></td><td><ul><li>Het aanmaken en via vaste leidingen transporteren van gewasbeschermingsmiddelen, biociden of bladmeststoffen (paragraaf 4.62);</li><li>Assimilatiebelichting (paragraaf 4.75);</li><li>Overig afvalwater van kassen (paragraaf 4.78);</li><li>Het bereiden van gietwater (paragraaf 4.80).</li></ul></td></tr>
+   <tr><td><b>Producten- of dienstenpakket</b></td><td><ul><li>Het telen en verkopen van leverbare planten (cyclaam en hortensia);</li><li>Het opkweken en verkopen van het halfproduct bewortelde cyclamenstekken.</li></ul></td></tr>
+   <tr><td><b>Aard van de processen</b></td><td><ul><li>Zaaien van cyclamenzaad in trays;</li><li>Opkweken van cyclamenpluggen;</li><li>Sorteren en wijderzetten van cyclamenpluggen tijdens het opkweekproces;</li><li>Verkopen van cyclamenproducten;</li><li>Poten van pluggen (cyclaam en hortensia);</li><li>Afkweken en verkopen van leverbare planten (cyclaam en hortensia).</li></ul></td></tr>
+   <tr><td><b>Grondstoffen</b></td><td>Cyclamenzaad, potgrond, grondpluggen (Preforma), afdekmateriaal (organisch en niet organisch), bassinwater (opgevangen regenwater), kunstmest (vloeibaar en vast), gewasbeschermingsmiddelen, beworteld uitgangsmateriaal, plastic potten, verpakkingsmateriaal, aardgas en elektriciteit.</td></tr>
+   <tr><td><b>Producten</b></td><td>Cyclamenpluggen t.b.v. verkoop aan derden; leverbare cyclamen en hortensia’s t.b.v. verkoop aan derden.</td></tr></table>
+   ${window._plattegrondRapport ? '' : '<p class="waarschuwing geenprint">Nog geen plattegrond: upload er een in de app (tab RVO informatieplicht, blok Rapportages, knop Plattegrond uploaden).</p>'}
+   ${window._plattegrondRapport ? `<div style="page-break-before:always;"><h2>Plattegrond Legmeerdijk 207</h2><div style="border:1px solid #444;text-align:center;"><img src="${window._plattegrondRapport}" style="max-width:100%;max-height:185mm;display:block;margin:0 auto;"></div>
+   <p style="margin:10px 0 4px;"><b>Legenda Legmeerdijk 207</b></p>
+   <table style="font-size:10.5pt;"><tr><td>1 = Pootproces</td><td>4 = Afleveren</td></tr><tr><td>2 = WKK en ketel</td><td>5 = Kantoor, kantine</td></tr><tr><td>3 = Kas, belichten</td><td>6 = Docks</td></tr></table></div>` : ''}
+   <h2>1.2 Beschrijving productieapparatuur en -installaties</h2><p>Zie bijlage 6.2.</p>
+   <h2>1.3 Beschrijving intern transport</h2><p>Zie bijlage 6.3.</p>
+  </div>
+
+  <div class="blad"><h1>2. Getroffen maatregelen</h1>
+   <h2>2.1 Beschrijving, berekening en onderbouwing</h2><p>Zie bijlage 6.4.</p>
+   <h2>2.2 Tabel getroffen maatregelen</h2><p>Zie bijlage 6.5.</p></div>
+
+  <div class="blad"><h1>3. Analyse energie- en warmtegebruik</h1>
+   <h2>3.1 Basischeck Energiezorg</h2>${tabel1}
+   <p class="bijschrift">Tabel 1 – Energiegebruik in ${jaar} (MBA glastuinbouw). Bron: Vollebregt energiefacturen en DNO.</p>
+   <h2>3.2 Energiegebruiksprofielen</h2>${rapportSvgProfiel(d)}
+   <p class="bijschrift">Figuur 1 – Jaarverbruik energie in ${jaar} per maand (Nm³ aardgasequivalent; elektriciteit omgerekend met ${fmt(d.KWH_PER_M3,2)} kWh per m³).</p>
+  </div>
+  <div class="blad"><h2>3.3 Prestatiemaat</h2>${rapportSvgPerStuk(d)}
+   <p class="bijschrift">Figuur 2 – Energieverbruik in ${jaar} per producttype per stuk (Nm³ aardgasequivalent per stuk).</p>
+   <h2>3.4 Energie- en procesmonitoring</h2>
+   <table><tr><th>Energiedrager</th><th>Beschrijving procesmonitoring</th><th>Beschrijving eventuele tussenmeters</th></tr>
+   <tr><td>Elektriciteit</td><td>Dit vindt plaats met de Hoogendoorn-iSii-klimaatcomputer.</td><td>Er is geen sprake van tussenmeters.</td></tr>
+   <tr><td>Aardgas</td><td>Dit vindt plaats met de Hoogendoorn-iSii-klimaatcomputer.</td><td>Het gasverbruik van de WKK wordt als volgt berekend: het aantal draaiuren × ${fmt(state.wkkKostGasPerUur||110)} m³ per uur.</td></tr></table>
+   <p class="bijschrift">Tabel 2 – Energie- en procesmonitoring</p>
+   <h2>3.5 Energiebalans</h2><p>Zie bijlage 6.6.</p>
+   <h2>3.6 Onbenutte warmtestromen</h2>
+   <p>Er is geen sprake van onbenutte warmtestromen: 100% van de warmte die vrijkomt bij het opwekken van energie met de WKK wordt gebruikt om de kassen op temperatuur te houden.</p>
+  </div>
+  <div class="blad"><h2>3.7 Conclusie analyse energie- en warmtegebruik (${jaar})</h2>
+   <p><b>1. Processen</b></p>
+   <p>Op deze locatie zijn de volgende processen aanwezig: pootproces, opwekken van warmte en elektriciteit, klimaatsysteem, belichten, interne logistiek en afleveren. Het proces dat het meeste elektriciteit gebruikt is belichten (${pct(pp.belichten,ptot)}%).${verlTekst ? ` Voor belichting worden ${verlTekst} gebruikt.` : ''}</p>
+   <p><b>2. Opwekken van warmte en elektriciteit</b></p>
+   <ul><li>Eén WKK levert warmte en elektriciteit. In ${jaar} draaide de WKK ${n0(d.draaiuren)} uur (totaal sinds de eerste registratie: ${n0(d.draaiurenCumulatief)} uur).</li>
+   <li>${pTerug}% van de opgewekte elektriciteit wordt teruggeleverd aan het net. De resterende ${100-pTerug}% is voor intern gebruik.</li>
+   <li>Van het interne elektriciteitsgebruik is ${pEigen}% afkomstig van de WKK en ${100-pEigen}% wordt ingekocht.</li>
+   <li>De restwarmte van de WKK wordt voor 100% gebruikt voor het verwarmingsproces. Er zijn geen onbenutte warmtestromen.</li>
+   <li>Van de warmte voor de kassen is ${pWkkWarmte}% afkomstig van de WKK en ${100-pWkkWarmte}% van de ketel.</li></ul>
+   <p><b>3. Reeds genomen maatregelen</b></p>
+   <p class="check">In de afgelopen jaren zijn vooral energiebesparende maatregelen genomen in het kantoor en de kantine: IR-plafondverwarming en LED-verlichting in plaats van TL-verlichting. Zie bijlage 6.5. Controleer en vul aan met maatregelen uit ${jaar}.</p>
+   <p><b>4. Verbruik</b></p>
+   <ul><li>${d.pctKoud}% van de benodigde energie (omgerekend naar aardgasequivalenten) wordt gebruikt in de koudste maanden (januari t/m april, november en december) en ${100-d.pctKoud}% in mei t/m oktober.</li>
+   <li>Er is duidelijk inzicht in het energieverbruik per plant (zie figuur 2).</li></ul>
+   <p><b>5. Monitoring</b></p>
+   <ul><li>De processen die door software worden aangestuurd en gemonitord omvatten ${d.pctGestuurd}% van het interne elektriciteitsverbruik.</li>
+   <li>Het opwekken van warmte en elektriciteit wordt voor 100% door software gestuurd en gemonitord.</li></ul>
+   <p><b>6. Conclusie</b></p>
+   <ul><li>De machines, gebouwen en installaties zijn in zeer goede staat door renovatie en preventief onderhoud.</li>
+   <li>Het aantal draaiuren van de WKK is afgestemd op de interne warmtebehoefte. Het grootste deel van de opgewekte elektriciteit wordt teruggeleverd aan het net. Er zijn geen onbenutte warmtestromen.</li>
+   <li>Er is goed inzicht in het energieverbruik, zowel per periode in het jaar als per geproduceerde eenheid.</li>
+   <li class="check">Belangrijk punt van aandacht voor verduurzaming is het energieverbruik voor belichting (zie hoofdstuk 5). Controleer de stand van zaken van de vervanging van SON-T-lampen door LED.</li></ul>
+  </div>
+
+  <div class="blad"><h1>4. Analyse productieapparatuur en -installaties</h1>
+   <h2>4.1 Analyse productieapparatuur, installaties en intern transport</h2>
+   <p><b>1. Pootproces.</b> De machines voor het pootproces zijn goed onderhouden. De regeltechniek is veelal gebaseerd op handmatige instellingen; het energieverbruik en het proces zijn niet te monitoren.</p>
+   <p><b>2. Opwekken warmte en elektriciteit.</b> De ketel is van 1992 maar voorziet slechts in ${100-pWkkWarmte}% van de warmtebehoefte. Het rendement wordt op termijn bepaald. Aansturing en monitoring verlopen via software. Op deze locatie is één WKK actief met in totaal ${n0(d.draaiurenCumulatief)} draaiuren; bij 28.000 draaiuren vindt renovatie plaats. Het rendement ligt bij vollast boven de 90%. Aansturing en monitoring verlopen via de software van Hoogendoorn.</p>
+   <p><b>3. Klimaatsysteem.</b> De aansturing en monitoring van de pompen vindt plaats met de software van Hoogendoorn.</p>
+   <p><b>4. Belichten.</b> De SON-T-lampen zijn van het jaar 2000, branden 3.000 uur per jaar en hebben toegevoegde waarde vanwege de gewenste warmte-afgifte. Informatie over nullasten, vooral van de SON-T-lampen, krijgt op korte termijn aandacht. Het aansturen en monitoren van de lampen gebeurt met Hoogendoorn-software.</p>
+   <p><b>5. Intern transport.</b> Er is geen sprake van gemechaniseerd (statisch) intern transport.</p>
+   <p><b>6. Afleveren.</b> Het afleverproces is geheel handmatig en niet gemechaniseerd.</p>
+   <p><b>7. Algemeen.</b></p>
+   <ul><li>De techniek functioneert naar wens, mede door preventief onderhoud en diverse renovaties.</li>
+   <li>In het algemeen wordt weinig rekening gehouden met nullastverliezen. Deze onderzoeksplicht heeft geleid tot meer bewustwording. De energiewerkgroep pakt dit onderwerp als eerste op, met inachtneming van de 80/20-regel: eerst de grote energiegebruikers.</li>
+   <li>Alle processen worden softwarematig aangestuurd. Waar nodig om energiegebruik en proces te monitoren (zoals klimaatinstellingen) wordt de Hoogendoorn-software gebruikt.</li>
+   <li>Een aantal vaste medewerkers beschikt over de technische kennis voor preventief onderhoud. Dit wordt twee keer per jaar met twee medewerkers doorgenomen. Er is geen software voor onderhoud.</li></ul>
+   <h2>4.2 BREF’s</h2><p class="check">De gasketel heeft een vermogen ruim onder de 50 megawatt. Dit onderdeel is daarom niet van toepassing. (Vul het exacte ketelvermogen in.)</p>
+   <h2>4.3 Isolatiescan</h2>
+   <ul><li>Alle relevante installaties met leidingwerk waarvoor isolatie relevant is, zijn bekend bij de installateur.</li>
+   <li>Bij het ontwerp van systemen waarbij isolatie van toepassing is, wordt een technisch installatiebedrijf ingeschakeld dat eerst berekeningen doet en daarna installeert en isoleert (veelal Koeleman uit Ter Aar). Ook het onderhoud wordt grotendeels door dit bedrijf uitgevoerd. Eigen preventief onderhoud staat in een Excel-overzicht.</li>
+   <li>Afwijkingen worden direct vastgelegd in het Excel-overzicht en binnen één week (in de praktijk maximaal één dag) beoordeeld en gekoppeld aan een herstelactie. Na herstel wordt dit vastgelegd en eventueel een preventieve controle ingepland.</li>
+   <li>Tekortkomingen krijgen een deadline. Is die niet gehaald, dan volgt een signalering. Pas na oplossing wordt het actiepunt afgevinkt, met datum.</li>
+   <li>Bij tekortkomingen of de wens om apparatuur te vervangen, te verbeteren of aan te schaffen wordt altijd een bedrijfseconomische berekening gemaakt.</li>
+   <li>Dit beleid wordt minimaal twee keer per jaar geëvalueerd in de energiewerkgroep en is onderdeel van de PDCA-cyclus.</li></ul>
+   <h2>4.4 Analyse aandrijfsystemen</h2>
+   <p>Minimaal twee keer per jaar worden de gegevens van de belangrijkste elektrische aandrijfsystemen in de bronlijst bijgewerkt. Ook worden minimaal twee keer per jaar de mogelijkheden onderzocht om de efficiëntie te verbeteren en het energieverbruik te verlagen. Hierbij komen aan bod:</p>
+   <ul><li>vervanging van motor en/of applicatie na de economische levensduur door hoogefficiënte exemplaren;</li><li>een correcte regeling, zodat onnodig draaiende motoren, pompen, ventilatoren, compressoren en machines worden uitgeschakeld en onnodige bypasses verdwijnen;</li><li>vermogen, frequentie, debiet en regeling afgesteld op de vraag;</li><li>aanpassingen aan systemen met meerdere pompen, ventilatoren of compressoren voor optimaal energiegebruik.</li></ul>
+   <p>Er is een onderhouds- en vervangingsstrategie, met daarin: het vervangingsbeleid op een natuurlijk moment, hoe dat moment is gedefinieerd (einde economische levensduur of afschrijving), hoe systeemoptimalisatie wordt geborgd, en dat maatregelen die zich binnen vijf jaar of minder terugverdienen worden uitgevoerd.</p>
+   <h2>4.5 Basislijst maatregelen</h2><p>De lijst is doorgenomen en relevante zaken zijn ingevoerd in eLoket.</p>
+   <h2>4.6 Doelmatig beheer en onderhoud</h2><p>Het energieverbruik van perslucht speelt een beperkte rol. Het onderhoud is vrijwel geheel uitbesteed aan een gespecialiseerde partij.</p>
+   <h2>4.7 Conclusie</h2>
+   <ul><li>De machines zijn in goede staat door renovatie en preventief onderhoud. ${d.pctGestuurd}% van het elektriciteitsverbruik wordt softwarematig gestuurd en gemonitord; bij het opwekken van warmte en elektriciteit is dat 100%.</li>
+   <li>De BREF is niet van toepassing.</li>
+   <li>Het beleid voor isolatie en aandrijfsystemen is vastgelegd. Verbeterpunten worden ingebracht in de energiewerkgroep. Deze leiden niet tot extra maatregelen in hoofdstuk 5.</li>
+   <li class="check">De belangrijkste investering in hoofdstuk 5 is de vervanging van SON-T-lampen door LED-lampen (zie bijlage 6.7).</li></ul>
+  </div>
+
+  <div class="blad"><h1>5. Inventarisatie kosteneffectieve maatregelen</h1>
+   <h2>5.1 Geïdentificeerde maatregelen</h2>
+   <table class="check"><tr><th>Onderdeel</th><th>Eenheid</th><th>Belasting</th><th>Per eenheid</th><th>Transport</th><th>Totaal</th><th>Onderbouwing</th></tr>
+   <tr><td>Elektriciteit</td><td>€ / kWh</td><td class="r">€ 0,06</td><td class="r">€ 0,10</td><td class="r">0,02</td><td class="r"><b>0,180</b></td><td>Tarieven 2024. Bronnen: Eneco en overheid. Basistarief, belasting en transport.</td></tr>
+   <tr><td>Aardgas</td><td>€ / Nm³</td><td class="r">€ 0,09</td><td class="r">€ 0,40</td><td class="r">0,00</td><td class="r"><b>0,490</b></td><td>Tarieven 2024. Bronnen: Eneco en overheid. Basistarief, belasting en transport.</td></tr></table>
+   <p class="bijschrift">Tabel 4 – Energieprijzen (overgenomen uit het rapport van 2023: controleer en actualiseer de tarieven)</p>
+   <h2>5.2 Tabel geïdentificeerde maatregelen</h2><p>Zie bijlage 6.7.</p></div>
+
+  <div class="blad"><h1>6. Bijlagen</h1>
+   <h2>6.1 Energiebeleid</h2>
+   <p><b>1. Rol van de directie.</b> De directie ondersteunt het energiemanagementsysteem en wil de effectiviteit ervan continu verbeteren door:</p>
+   <ul><li>een energiebeleid te definiëren, te implementeren en te onderhouden;</li><li>een directievertegenwoordiger aan te stellen en de vorming van een energieteam goed te keuren;</li><li>tijd en geld beschikbaar te stellen voor energiemanagement en het verduurzamen van het energiegebruik;</li><li>de reikwijdte van het energiemanagementsysteem vast te stellen;</li><li>het belang van energiemanagement aan de medewerkers kenbaar te maken;</li><li>ervoor te zorgen dat energiedoelen en -taken worden vastgesteld;</li><li>ervoor te zorgen dat energieprestatie-indicatoren geschikt zijn voor de onderneming;</li><li>de energieprestatie mee te nemen in de langetermijnplanning;</li><li>ervoor te zorgen dat energiegebruik en de vermindering of verduurzaming ervan periodiek worden gemeten en gerapporteerd;</li><li>directiebeoordelingen uit te voeren: het energiemanagementsysteem zelf tegen het licht houden en bekijken hoe het beter kan.</li></ul>
+   <p><b>2. Beleidsverklaring.</b></p>
+   <ul><li>Wij voldoen aan de relevante wetten, regels en afspraken.</li><li>Wij streven naar continue verbetering van de energieprestatie en verduurzaming van het energiegebruik.</li><li>Wij gebruiken energieprestatie-indicatoren (EPI’s) per geproduceerde eenheid.</li><li>Wij gebruiken CO₂-prestatie-indicatoren (CPI) per geproduceerde eenheid.</li></ul>
+   ${(() => {
+      const items = rvoItems().filter(it=> it.grp==='Per stuk');
+      return `<table style="width:70%;"><tr><th>Producttype</th><th>Nm³ per stuk (${jaar})</th><th>kg CO₂ per stuk</th></tr>` + items.map(it=>{ const v=it.y(d.ctx); return `<tr><td>${it.label.replace(' — m³ gas/stuk','')}</td><td class="r">${fmt(v,3)}</td><td class="r">${fmt(co2Gas(v),1)}</td></tr>`; }).join('') + '</table><p class="check geenprint">Voeg zo nodig de streefwaarden voor de komende jaren toe.</p>';
+   })()}
+   <p><b>Hoe behalen we onze energiedoelstellingen?</b></p>
+   <ul><li><b>Geld:</b> jaarlijks wordt een budget van € 3.000 vrijgemaakt voor aanpassingen aan de techniek (bijvoorbeeld tussenmeters), interne opleidingen en manuren voor het periodiek overleg van het energieteam.</li>
+   <li><b>Organisatie:</b> Arno Vollebregt is de directievertegenwoordiger en rapporteert in het directieoverleg. Hij is voorzitter van het energieteam, dat verder bestaat uit Monique Vollebregt en een secretaris (extern adviseur) die de bijeenkomsten organiseert, notuleert en de actiepunten bewaakt.</li>
+   <li><b>Kwaliteit:</b> de effectiviteit en doelmatigheid van het energiemanagementbeleid wordt gewaarborgd door verslaglegging in het directieoverleg en door het energieteam, minimaal één interne audit per jaar en de jaarlijkse directiebeoordeling.</li>
+   <li><b>Informatie:</b> medewerkers en externe contacten worden, indien relevant, geïnformeerd over plannen, lopende projecten en behaalde doelen.</li>
+   <li><b>Tijd:</b> in het energieteam worden doelen besproken die leiden tot acties. De acties staan in een strokenplanning die minimaal één keer per kwartaal wordt geactualiseerd. Het energieteam bekijkt jaarlijks alle energieopwekkende en energiebesparende maatregelen om te zien of er ontwikkelingen zijn die een investering rechtvaardigen.</li></ul>
+   <p><b>3. Bereik van het energiemanagement.</b></p>
+   <ul><li>Het energiemanagementsysteem is vastgelegd in (digitale) documenten die op verzoek toegankelijk zijn voor medewerkers.</li><li>Het documentbeheer en het bijhouden van energiegebruik en energie-efficiëntie vallen onder de verantwoordelijkheid van de secretaris van het energieteam.</li><li>Het documentatiesysteem toont aan dat de belangrijkste zaken over energiemanagement zijn geregeld en vastgelegd, en is zo opgezet dat ieder document eenvoudig te vinden is.</li><li>Het systeem maakt duidelijk waarop de documenten betrekking hebben: welk deel van de organisatie, welke activiteiten, welke functies en medewerkers.</li></ul>
+  </div>
+
+  <div class="blad breed landschap"><h2>6.2 Tabel productieapparatuur en -installaties</h2>
+   <table><tr><th>Locatie</th><th>Proces</th><th>Machine</th><th>Type</th><th>Jaar</th><th>Aantal</th><th>Aansturing</th><th>Vermogen (kW)</th><th>Bedrijfstijd (uur)</th><th>Elektriciteitsverbruik (kWh) ${jaar}</th></tr>
+   ${(state.rvoApparaten||[]).map(procRij).join('')}
+   <tr class="totaal"><td colspan="9">Totaal</td><td class="r">${n0(d.apps.reduce((t,a)=>t+a.kwh,0))}</td></tr></table>
+   <p class="bijschrift">Tabel 5 – Productieapparatuur en -installaties. De regel “Overige” sluit de balans met het totale elektriciteitsverbruik.</p>
+   <h2>6.3 Tabel intern transport</h2>
+   <table><tr><th>Locatie</th><th>Machine</th><th>Type</th><th>Jaar</th><th>Aantal</th><th>Beweging</th><th>Vermogen (kW)</th><th>Bedrijfstijd (uur)</th></tr>${transport}</table>
+   <p class="bijschrift">Tabel 6 – Intern transport</p>
+  </div>
+
+  <div class="blad breed landschap check"><h2>6.4 Tabel beschrijving, berekening en onderbouwing</h2>
+   <table><tr><th>Omschrijving maatregel</th><th>Categorie</th><th>Jaar van uitvoering</th><th>Moment</th><th>Investering (€)</th><th>Elektriciteit (kWh/jaar)</th><th>CO₂-reductie (ton/jaar)</th><th>TVT (jaar)</th><th>Rekenkundige onderbouwing</th></tr>
+   <tr><td>Vervanging vloerverwarming: 4 IR-plafondverwarmingselementen</td><td>Overig</td><td class="r">2023</td><td>Optimalisatie</td><td class="r">1.000</td><td class="r">1.560</td><td class="r">421</td><td class="r">4</td><td>4 stuks × 8 uur per dag × 26 weken × 5 dagen × 0,75 kWh × 50%</td></tr>
+   <tr><td>GF14: vervangen van 15 ingebouwde plafondarmaturen met TL8-buizen door LED-armaturen</td><td>Overig</td><td class="r">2023</td><td>Optimalisatie</td><td class="r">600</td><td class="r">390</td><td class="r">105</td><td class="r">9,6</td><td>15 stuks × 2 uur per dag × 26 weken × 5 dagen × 0,1 kWh × 100%</td></tr></table>
+   <p class="bijschrift">Tabel 7 – Beschrijving, berekening en onderbouwing (overgenomen uit 2023: controleer en vul aan met maatregelen uit ${jaar})</p>
+   <h2>6.5 Tabel getroffen maatregelen (t.b.v. eLoket)</h2>
+   <table><tr><th>Omschrijving maatregel</th><th>Categorie</th><th>Jaar van uitvoering</th><th>Moment</th><th>Investering (€)</th><th>Elektriciteit (kWh/jaar)</th><th>CO₂-reductie (ton/jaar)</th><th>TVT (jaar)</th></tr>
+   <tr><td>Vervanging vloerverwarming: 4 IR-plafondverwarmingselementen</td><td>Overig</td><td class="r">2023</td><td>Optimalisatie</td><td class="r">1.000</td><td class="r">1.560</td><td class="r">421</td><td class="r">4</td></tr>
+   <tr><td>GF14: vervangen van 15 ingebouwde plafondarmaturen met TL8-buizen door LED-armaturen</td><td>Overig</td><td class="r">2023</td><td>Optimalisatie</td><td class="r">600</td><td class="r">390</td><td class="r">105</td><td class="r">9,6</td></tr></table>
+   <p class="bijschrift">Tabel 8 – Getroffen maatregelen</p>
+  </div>
+
+  <div class="blad breed landschap"><h2>6.6 Tabel energiebalans ${jaar}</h2>${balans}
+   <p class="bijschrift">Tabel 9 – Energiebalans ${jaar}. Gas in m³, elektriciteit in kWh. De regel “Overig” bij elektriciteit is de sluitpost op het totale verbruik.</p></div>
+
+  <div class="blad breed landschap check"><h2>6.7 Tabel geïdentificeerde maatregelen (t.b.v. eLoket)</h2>
+   <table><tr><th>Korte omschrijving</th><th>Categorie</th><th>Investering (€)</th><th>Elektriciteit (kWh/jaar)</th><th>CO₂-reductie (ton/jaar)</th><th>TVT (jaar, met gebruikte energietarieven)</th><th>Beoogd jaar van uitvoering</th></tr>
+   <tr><td>Verouderde SON-T-lampen vervangen door 26 nieuwe LED-lampen</td><td>Vroegtijdige vervanging</td><td class="r">29.505</td><td class="r">29.811</td><td class="r">6.031</td><td class="r">7,6</td><td class="r">2024</td></tr></table>
+   <p>*) Alleen voor maatregelen met een terugverdientijd van korter dan of gelijk aan vijf jaar.</p>
+   <p class="bijschrift">Tabel 10 – Geïdentificeerde maatregelen (overgenomen uit 2023: controleer en actualiseer)</p></div>
+
+  <div class="blad"><h2>6.8 Overzicht CO₂ aanvoer en verbruik ${jaar}</h2>${co2Tab}
+   <p class="bijschrift">Tabel 11 – Energiebalans in kg CO₂ (aanvoer = verbruik) en verdeling aardgasequivalent per teelt in m³. Bron: dashboard Energie &amp; WKK, tab RVO informatieplicht.</p></div>
+  </div></body></html>`;
+}
+// Plattegrond + nummers samenvoegen tot 1 afbeelding (alleen voor het rapport, wordt niet opgeslagen)
+function plattegrondSamenvoegen(basis, markers, klaar){
+  const img = new Image();
+  img.onerror = ()=> klaar(basis);
+  img.onload = ()=>{
+    try{
+      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+      const g = c.getContext('2d'); g.drawImage(img,0,0);
+      const z = Math.max(22, Math.round(img.width*0.034));
+      (markers||[]).forEach(m=>{
+        const x = m.x*c.width, y = m.y*c.height;
+        g.fillStyle = '#ffeb3b'; g.strokeStyle = '#111'; g.lineWidth = Math.max(2, z*0.12);
+        g.fillRect(x-z/2, y-z/2, z, z); g.strokeRect(x-z/2, y-z/2, z, z);
+        g.fillStyle = '#111'; g.font = 'bold ' + Math.round(z*0.68) + 'px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText(String(m.n), x, y+z*0.04);
+      });
+      klaar(c.toDataURL('image/jpeg', 0.9));
+    }catch(e){ klaar(basis); }
+  };
+  img.src = basis;
+}
+function openRvoRapport(){
+  const jaar = state.huidigJaarOverzicht;
+  const w = window.open('', '_blank');
+  if(!w){ alert('Het rapport kon niet worden geopend. Sta pop-ups toe voor deze pagina en probeer opnieuw.'); return; }
+  w.document.write('<p style="font-family:Arial;padding:20px;">Rapport wordt gemaakt…</p>');
+  const toon = img=>{ window._plattegrondRapport = img || null; w.document.open(); w.document.write(maakRapportHtml(jaar)); w.document.close(); };
+  if(state.rvoPlattegrondBasis) plattegrondSamenvoegen(state.rvoPlattegrondBasis, state.rvoPlattegrondMarkers, toon); else toon(null);
+}
+document.getElementById('rapportMakenKnop').addEventListener('click', openRvoRapport);
+// Plattegrond voor het rapport: afbeelding verkleind opslaan in de gegevens
+function toonPlattegrondStatus(){
+  const st = document.getElementById('rvoPlattegrondStatus'), wis = document.getElementById('rvoPlattegrondWis');
+  if(!st) return;
+  st.textContent = state.rvoPlattegrondBasis ? 'Plattegrond is opgeslagen en komt in het rapport.' : 'Nog geen plattegrond.';
+  wis.style.display = state.rvoPlattegrondBasis ? '' : 'none';
+  const bw = document.getElementById('rvoPlattegrondBewerk'); if(bw) bw.style.display = state.rvoPlattegrondBasis ? '' : 'none';
+}
+document.getElementById('rvoPlattegrondUpload').addEventListener('change', e=>{
+  const f = e.target.files[0]; if(!f) return;
+  const rd = new FileReader();
+  rd.onload = ()=>{
+    const img = new Image();
+    img.onload = ()=>{
+      const mx = 1000, sc = Math.min(1, mx/Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width*sc); c.height = Math.round(img.height*sc);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      state.rvoPlattegrondBasis = c.toDataURL('image/jpeg', 0.72);
+      state.rvoPlattegrondMarkers = [];
+      delete state.rvoPlattegrond;
+      const basisNu = state.rvoPlattegrondBasis;
+      openPlattegrondEditor(basisNu);
+      try{ saveState(); }catch(err){ console.error(err); }
+      toonPlattegrondStatus();
+    };
+    img.onerror = ()=> alert('Deze afbeelding kon niet worden gelezen. Probeer een PNG of JPG.');
+    img.src = rd.result;
+  };
+  rd.readAsDataURL(f); e.target.value = '';
+});
+
+// Editor: nummers 1 t/m 6 op de plattegrond plaatsen (klik = plaatsen, slepen = verplaatsen, dubbelklik = weg)
+function openPlattegrondEditor(basisUrl){
+  const BASIS = (typeof basisUrl === 'string' && basisUrl.indexOf('data:')===0) ? basisUrl : state.rvoPlattegrondBasis;
+  if(!BASIS){ alert('Upload eerst een plattegrond (afbeelding).'); return; }
+  if(document.getElementById('pgKaart')) return;
+  const markers = (state.rvoPlattegrondMarkers||[]).map(m=>({...m}));
+  let huidig = 1;
+  const ov = document.createElement('div');
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:10000;display:flex;align-items:center;justify-content:center;padding:14px;';
+  ov.innerHTML = `<div style="background:#fff;border-radius:10px;max-width:1100px;width:100%;max-height:100%;display:flex;flex-direction:column;overflow:hidden;">
+    <div id="pgBalk" style="padding:10px 14px;border-bottom:1px solid #ccc;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;"></div>
+    <div style="overflow:auto;padding:10px;"><div id="pgKaart" style="position:relative;display:inline-block;max-width:100%;line-height:0;touch-action:none;"><img id="pgImg" src="${BASIS}" style="max-width:100%;display:block;user-select:none;" draggable="false"></div></div></div>`;
+  document.body.appendChild(ov);
+  const balk = ov.querySelector('#pgBalk'), kaart = ov.querySelector('#pgKaart');
+  const legenda = {1:'Pootproces',2:'WKK en ketel',3:'Kas, belichten',4:'Afleveren',5:'Kantoor, kantine',6:'Docks'};
+  function tekenBalk(){
+    balk.innerHTML = '<b>Kies nummer:</b> ' + [1,2,3,4,5,6].map(n=>`<button type="button" data-n="${n}" style="padding:5px 10px;border:2px solid #111;border-radius:4px;background:${n===huidig?'#ffeb3b':'#fff'};font-weight:bold;cursor:pointer;" title="${legenda[n]}">${n}</button>`).join('')
+      + '<span style="flex:1;min-width:200px;color:#444;">Klik op de kaart om <b>' + huidig + ' = ' + legenda[huidig] + '</b> te plaatsen. Slepen = verplaatsen. Dubbelklik op een nummer = weghalen.</span>'
+      + '<button type="button" id="pgOpsl" style="padding:6px 14px;background:#2f7d4f;color:#fff;border:0;border-radius:6px;font-weight:bold;cursor:pointer;">Opslaan</button>'
+      + '<button type="button" id="pgAnn" style="padding:6px 14px;border:1px solid #888;background:#fff;border-radius:6px;cursor:pointer;">Annuleren</button>';
+  }
+  function tekenMarkers(){
+    kaart.querySelectorAll('.pgm').forEach(e=>e.remove());
+    markers.forEach((m,i)=>{
+      const e = document.createElement('div'); e.className = 'pgm'; e.textContent = m.n;
+      e.style.cssText = `position:absolute;left:${m.x*100}%;top:${m.y*100}%;transform:translate(-50%,-50%);min-width:28px;height:28px;line-height:24px;text-align:center;background:#ffeb3b;border:3px solid #111;border-radius:3px;font:bold 15px Arial;color:#111;cursor:grab;user-select:none;`;
+      e.addEventListener('pointerdown', ev=>{
+        ev.stopPropagation(); ev.preventDefault();
+        const r = kaart.getBoundingClientRect();
+        const bew = x=>{ m.x = Math.min(1,Math.max(0,(x.clientX-r.left)/r.width)); m.y = Math.min(1,Math.max(0,(x.clientY-r.top)/r.height)); e.style.left = m.x*100+'%'; e.style.top = m.y*100+'%'; };
+        const stop = ()=>{ document.removeEventListener('pointermove',bew); document.removeEventListener('pointerup',stop); };
+        document.addEventListener('pointermove',bew); document.addEventListener('pointerup',stop);
+      });
+      e.addEventListener('dblclick', ev=>{ ev.stopPropagation(); markers.splice(i,1); tekenMarkers(); });
+      kaart.appendChild(e);
+    });
+  }
+  kaart.addEventListener('click', ev=>{
+    if(ev.target.classList.contains('pgm')) return;
+    const r = kaart.getBoundingClientRect();
+    markers.push({n:huidig, x:(ev.clientX-r.left)/r.width, y:(ev.clientY-r.top)/r.height});
+    tekenMarkers();
+  });
+  balk.addEventListener('click', ev=>{
+    const b = ev.target.closest('button'); if(!b) return;
+    if(b.dataset.n){ huidig = +b.dataset.n; tekenBalk(); }
+    else if(b.id==='pgAnn') ov.remove();
+    else if(b.id==='pgOpsl'){
+      state.rvoPlattegrondBasis = BASIS;
+      state.rvoPlattegrondMarkers = markers;
+      delete state.rvoPlattegrond;
+      ov.remove();
+      try{ saveState(); }catch(err){ alert('Opslaan lukte niet: ' + err.message); }
+      toonPlattegrondStatus();
+    }
+  });
+  tekenBalk(); tekenMarkers();
+}
+document.getElementById('rvoPlattegrondBewerk').addEventListener('click', ()=> openPlattegrondEditor());
+document.getElementById('rvoPlattegrondWis').addEventListener('click', ()=>{
+  if(!confirm('Plattegrond verwijderen?')) return;
+  delete state.rvoPlattegrond; delete state.rvoPlattegrondBasis; delete state.rvoPlattegrondMarkers; saveState(); toonPlattegrondStatus();
+});
+toonPlattegrondStatus();
+
 // ---------- Instellingen: verdeling energieverbruik per teelt ----------
 function renderTeeltVerdeling(){
   const thead = document.getElementById('theadTeeltVerdeling');
