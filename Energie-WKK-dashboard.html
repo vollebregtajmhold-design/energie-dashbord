@@ -649,6 +649,7 @@
       <a href="javascript:void(0)" data-tab="facturen"><span class="dot"></span>Facturen Petra</a>
       <a href="javascript:void(0)" data-tab="overzicht"><span class="dot"></span>DNO, MPS, AGRO</a>
       <a href="javascript:void(0)" data-tab="rvoInformatieplicht"><span class="dot"></span>RVO informatieplicht</a>
+      <a href="javascript:void(0)" data-tab="meetdata"><span class="dot"></span>Meetdata (test)</a>
       <a href="javascript:void(0)" data-tab="wpberekening"><span class="dot"></span>WP berekening</a>
       <a href="javascript:void(0)" data-tab="energiehandel"><span class="dot"></span>Energie-handel</a>
       <a href="javascript:void(0)" data-tab="instellingen"><span class="dot"></span>Instellingen</a>
@@ -697,6 +698,24 @@
       </div>
     </div>
 
+  </div>
+  <div class="tab-paneel" id="meetdata">
+    <style>
+      #meetdata .md-blok{background:#fff;border:2px solid #333;border-radius:8px;box-shadow:0 2px 6px rgba(0,0,0,.18);padding:14px 16px;margin:0 auto 14px;max-width:1000px;}
+      #meetdata h3{margin:0 0 8px;font-size:16px;}
+      #meetdata .md-kpi{display:flex;flex-wrap:wrap;gap:6px 22px;margin:4px 0;font-size:14px;}
+      #meetdata .md-noot{font-size:12px;color:#555;margin:6px 0 0;}
+      #meetdata .md-leeg{padding:14px;color:#555;background:#f5f1ea;border-radius:6px;}
+      #meetdata .md-tab{border-collapse:collapse;width:100%;font-size:14px;}
+      #meetdata .md-tab th,#meetdata .md-tab td{border:1px solid #444;padding:4px 8px;} #meetdata .md-tab th{background:#e6f0ea;}
+      #meetdata .md-tab td.r{text-align:right;}
+      #meetdata .md-bovenbalk{max-width:1000px;margin:0 auto 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;}
+    </style>
+    <div class="md-bovenbalk">
+      <label class="actie" style="cursor:pointer;">CSV met meetdata importeren<input type="file" id="mdBestand" accept=".csv,.txt,text/csv" style="display:none;"></label>
+      <span id="mdStatus" class="sub"></span>
+    </div>
+    <div id="mdInhoud"></div>
   </div>
   <div class="tab-paneel" id="rvoInformatieplicht">
     <div class="jaar-kiezer-inline" style="flex-wrap:wrap;">
@@ -1253,7 +1272,7 @@
       </div>
     </div>
   </div>
-  <footer id="versieFooter">Alles wordt automatisch opgeslagen in je browser. Gegevens blijven lokaal. &mdash; Versie: 4 december 2026, 13:00</footer>
+  <footer id="versieFooter">Alles wordt automatisch opgeslagen in je browser. Gegevens blijven lokaal. &mdash; Versie: 18 december 2026, 09:00</footer>
 </div>
 </div>
 <script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-app-compat.js"></script>
@@ -5326,6 +5345,214 @@ document.getElementById('rvoPlattegrondWis').addEventListener('click', ()=>{
 });
 toonPlattegrondStatus();
 
+// ---------- Meetdata (kwartier-/5-minutenwaarden uit CSV), lokaal opgeslagen in IndexedDB ----------
+const MD_MAANDEN = ['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
+const mdStaat = { sets:[], actief:null, kanaal:0, maand:-1, dag:'' };
+function mdDb(){
+  return new Promise((ok,fout)=>{
+    if(!window.indexedDB) return fout(new Error('IndexedDB niet beschikbaar'));
+    const r = indexedDB.open('energie-wkk-meetdata', 1);
+    r.onupgradeneeded = ()=> r.result.createObjectStore('sets', {keyPath:'id'});
+    r.onsuccess = ()=> ok(r.result); r.onerror = ()=> fout(r.error);
+  });
+}
+async function mdOpslaan(set){ const db = await mdDb(); return new Promise((ok,f)=>{ const tx = db.transaction('sets','readwrite'); tx.objectStore('sets').put(set); tx.oncomplete = ()=>ok(); tx.onerror = ()=>f(tx.error); }); }
+async function mdLaadAlles(){ const db = await mdDb(); return new Promise((ok,f)=>{ const q = db.transaction('sets').objectStore('sets').getAll(); q.onsuccess = ()=>ok(q.result||[]); q.onerror = ()=>f(q.error); }); }
+async function mdVerwijder(id){ const db = await mdDb(); return new Promise((ok,f)=>{ const tx = db.transaction('sets','readwrite'); tx.objectStore('sets').delete(id); tx.oncomplete = ()=>ok(); tx.onerror = ()=>f(tx.error); }); }
+
+// CSV lezen: kopblok met meterinfo, daarna WINTERTIJD;ZOMERTIJD;KANAAL 1[;KANAAL 2...]
+function mdParse(tekst){
+  const regels = tekst.replace(/^\uFEFF/,'').split(/\r\n|\r|\n/);
+  let interval = 5, kopIdx = -1;
+  const kanalen = [];
+  for(let i=0;i<regels.length;i++){
+    const r = regels[i];
+    if(r.startsWith('PERIODE;')){ const n = (regels[i+1]||'').split(';'); const m = /(\d+)/.exec(n[1]||''); if(m) interval = +m[1]; }
+    if(r.startsWith('VERWIJZING;')){
+      for(let j=i+1;j<regels.length && regels[j].trim();j++){
+        const c = regels[j].split(';');
+        kanalen.push({verwijzing:c[0]||'', aansluiting:(c[1]||'').replace(/^'/,''), soort:c[2]||'', meter:c[3]||'', type:c[4]||'', adres:c[5]||''});
+      }
+    }
+    if(r.startsWith('WINTERTIJD;')){ kopIdx = i; break; }
+  }
+  if(kopIdx<0) throw new Error('Geen kopregel "WINTERTIJD;ZOMERTIJD;KANAAL…" gevonden. Is dit een meetdata-bestand?');
+  const aantalKan = Math.max(1, regels[kopIdx].split(';').length - 2);
+  const t = [], ch = Array.from({length:aantalKan}, ()=>[]);
+  const re = /^(\d\d)-(\d\d)-(\d{4}) (\d\d):(\d\d)$/;
+  for(let i=kopIdx+1;i<regels.length;i++){
+    const r = regels[i]; if(!r) continue;
+    const c = r.split(';'); const m = re.exec(c[0]); if(!m) continue;
+    t.push(Date.UTC(+m[3], +m[2]-1, +m[1], +m[4], +m[5]));
+    for(let k=0;k<aantalKan;k++){ const v = parseFloat(String(c[2+k]||'').replace(',','.')); ch[k].push(isNaN(v) ? NaN : v); }
+  }
+  if(!t.length) throw new Error('Geen meetwaarden gevonden in het bestand.');
+  while(kanalen.length < aantalKan) kanalen.push({verwijzung:'', aansluiting:'', soort:'', meter:'', type:'', adres:''});
+  return {interval, kanalen, t, ch};
+}
+function mdSamenvoegen(oud, nieuw){
+  // samenvoegen op tijdstempel (nieuwe waarden vervangen oude)
+  const kmax = Math.max(oud.ch.length, nieuw.ch.length);
+  const kaart = new Map();
+  for(let i=0;i<oud.t.length;i++) kaart.set(oud.t[i], oud.ch.map(c=>c[i]));
+  for(let i=0;i<nieuw.t.length;i++) kaart.set(nieuw.t[i], nieuw.ch.map(c=>c[i]));
+  const sleutels = Array.from(kaart.keys()).sort((a,b)=>a-b);
+  const t = new Float64Array(sleutels.length), ch = Array.from({length:kmax}, ()=> new Float32Array(sleutels.length));
+  sleutels.forEach((k,i)=>{ t[i] = k; const w = kaart.get(k); for(let c=0;c<kmax;c++) ch[c][i] = (w[c]===undefined ? NaN : w[c]); });
+  return {t, ch};
+}
+async function mdImporteer(bestand){
+  const status = document.getElementById('mdStatus');
+  try{
+    status.textContent = 'Bestand lezen…';
+    const p = mdParse(await bestand.text());
+    const sl = (p.kanalen[0].aansluiting||'') + '|' + (p.kanalen[0].meter||'');
+    const id = 'meter-' + sl;
+    let set = mdStaat.sets.find(s=>s.id===id);
+    const nieuw = {t:Float64Array.from(p.t), ch:p.ch.map(c=>Float32Array.from(c))};
+    let aantalNieuw = nieuw.t.length;
+    if(set){
+      const s = mdSamenvoegen({t:set.t, ch:set.ch}, nieuw);
+      aantalNieuw = s.t.length - set.t.length;
+      set.t = s.t; set.ch = s.ch; set.kanalen = p.kanalen; set.interval = p.interval; set.bijgewerkt = Date.now();
+    } else {
+      set = {id, naam: (p.kanalen[0].adres || 'Meter') + ' – ' + (p.kanalen[0].soort||''), kanalen:p.kanalen, interval:p.interval, t:nieuw.t, ch:nieuw.ch, bijgewerkt:Date.now()};
+      mdStaat.sets.push(set);
+    }
+    await mdOpslaan(set);
+    mdStaat.actief = set.id; mdStaat.kanaal = 0; mdStaat.maand = -1; mdStaat.dag = '';
+    status.textContent = `Klaar: ${fmt(p.t.length)} metingen gelezen (${fmt(Math.max(0,aantalNieuw))} nieuw).`;
+    mdRender();
+  }catch(e){ status.textContent = 'Importeren mislukt: ' + e.message; }
+}
+function mdDatum(ms){ const d = new Date(ms); return String(d.getUTCDate()).padStart(2,'0')+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+d.getUTCFullYear(); }
+function mdDatumTijd(ms){ const d = new Date(ms); return mdDatum(ms)+' '+String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0'); }
+function mdIso(ms){ const d = new Date(ms); return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0'); }
+function mdStaafgrafiek(waarden, labels, eenheid, kleur, dec){
+  const W=640,H=230,L=58,B=26,T=12,R=10;
+  const max = Math.max(1e-9, ...waarden.map(v=>v||0));
+  const stap = (()=>{ const e = Math.pow(10, Math.floor(Math.log10(max))); const f = max/e; return e*(f>5?2:(f>2?1:0.5)); })();
+  const top = Math.ceil(max/stap)*stap, bw = (W-L-R)/waarden.length;
+  let s = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:720px;font:11px Arial,sans-serif;">`;
+  for(let v=0; v<=top+1e-9; v+=stap){ const y = T+(H-T-B)*(1-v/top); s += `<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="#ddd"/><text x="${L-5}" y="${y+4}" text-anchor="end" fill="#444">${fmt(v,0)}</text>`; }
+  waarden.forEach((v,i)=>{ const h = (H-T-B)*(v||0)/top; s += `<rect x="${L+i*bw+bw*0.15}" y="${H-B-h}" width="${bw*0.7}" height="${h}" fill="${kleur}"><title>${labels[i]}: ${fmt(v||0,dec||0)} ${eenheid}</title></rect>`;
+    if(waarden.length<=14 || i%Math.ceil(waarden.length/14)===0) s += `<text x="${L+i*bw+bw/2}" y="${H-8}" text-anchor="middle" fill="#444">${labels[i]}</text>`; });
+  return s + `<text x="12" y="12" fill="#444">${eenheid}</text></svg>`;
+}
+function mdLijngrafiek(waarden, labelFn, eenheid, kleur, dec){
+  const W=640,H=230,L=58,B=26,T=12,R=10, n = waarden.length;
+  const max = Math.max(1e-9, ...waarden.map(v=>isNaN(v)?0:v));
+  const e = Math.pow(10, Math.floor(Math.log10(max))), f = max/e, stap = e*(f>5?2:(f>2?1:0.5));
+  const top = Math.ceil(max/stap)*stap;
+  const x = i=> L + (W-L-R)*i/Math.max(1,n-1), y = v=> T+(H-T-B)*(1-v/top);
+  let s = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:720px;font:11px Arial,sans-serif;">`;
+  for(let v=0; v<=top+1e-9; v+=stap){ s += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#ddd"/><text x="${L-5}" y="${y(v)+4}" text-anchor="end" fill="#444">${fmt(v,0)}</text>`; }
+  let pad = ''; waarden.forEach((v,i)=>{ if(!isNaN(v)) pad += (pad?'L':'M') + x(i).toFixed(1)+' '+y(v).toFixed(1)+' '; });
+  s += `<path d="${pad}" fill="none" stroke="${kleur}" stroke-width="1.6"/>`;
+  const stappen = n>48 ? 8 : 6;
+  for(let k=0;k<=stappen;k++){ const i = Math.round((n-1)*k/stappen); s += `<text x="${x(i)}" y="${H-8}" text-anchor="middle" fill="#444">${labelFn(i)}</text>`; }
+  // onzichtbare hover-punten
+  waarden.forEach((v,i)=>{ if(!isNaN(v) && (n<=300 || i%2===0)) s += `<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="transparent"><title>${labelFn(i)}: ${fmt(v,dec||0)} ${eenheid}</title></circle>`; });
+  return s + `<text x="12" y="12" fill="#444">${eenheid}</text></svg>`;
+}
+function mdAnalyse(set, k){
+  const n = set.t.length, iv = set.interval||5, perUur = 60/iv, ms = iv*60000;
+  const v = set.ch[k];
+  const maandSom = new Array(12).fill(0), maandN = new Array(12).fill(0), dagSom = new Map();
+  const slots = Math.round(24*perUur);
+  const profAlle = {som:new Float64Array(slots), n:new Float64Array(slots)};
+  const profMnd = Array.from({length:12}, ()=>({som:new Float64Array(slots), n:new Float64Array(slots)}));
+  let tot = 0, nOk = 0, max = -Infinity, maxT = 0, min = Infinity, minT = 0;
+  for(let i=0;i<n;i++){
+    const w = v[i]; if(isNaN(w)) continue;
+    const ts = set.t[i] - ms, d = new Date(ts), m = d.getUTCMonth();
+    const slot = Math.min(slots-1, Math.floor((d.getUTCHours()*60 + d.getUTCMinutes())/iv));
+    maandSom[m] += w; maandN[m]++; tot += w; nOk++;
+    const dk = Math.floor(ts/86400000); dagSom.set(dk, (dagSom.get(dk)||0)+w);
+    profAlle.som[slot] += w; profAlle.n[slot]++; profMnd[m].som[slot] += w; profMnd[m].n[slot]++;
+    if(w>max){ max = w; maxT = ts; } if(w<min){ min = w; minT = ts; }
+  }
+  const verwacht = Math.round((set.t[n-1]-set.t[0])/ms)+1;
+  return {n, nOk, iv, perUur, slots, tot, max, maxT, min, minT, maandSom, maandN, dagSom, profAlle, profMnd, gaten: Math.max(0, verwacht - n), eerste:set.t[0]-ms, laatste:set.t[n-1]};
+}
+function mdRender(){
+  const kop = document.getElementById('mdInhoud'); if(!kop) return;
+  const set = mdStaat.sets.find(s=>s.id===mdStaat.actief) || mdStaat.sets[0];
+  if(!set){ kop.innerHTML = '<div class="md-leeg">Nog geen meetdata. Kies hierboven een CSV-bestand om te importeren.</div>'; return; }
+  mdStaat.actief = set.id;
+  const k = Math.min(mdStaat.kanaal, set.ch.length-1);
+  const a = mdAnalyse(set, k);
+  const kan = set.kanalen[k] || {};
+  const jaar = new Date(a.eerste).getUTCFullYear();
+  const kw = v=> v*a.perUur;
+  const kiezer = mdStaat.sets.length>1 ? `<select id="mdSetKies">${mdStaat.sets.map(s=>`<option value="${s.id}" ${s.id===set.id?'selected':''}>${s.naam}</option>`).join('')}</select>` : '';
+  const kanKies = set.ch.length>1 ? `<select id="mdKanaalKies">${set.kanalen.map((c,i)=>`<option value="${i}" ${i===k?'selected':''}>Kanaal ${i+1}${c.soort? ' – '+c.soort:''}</option>`).join('')}</select>` : '';
+  const mKies = `<select id="mdMaandKies"><option value="-1">Alle maanden</option>${MD_MAANDEN.map((m,i)=>`<option value="${i}" ${mdStaat.maand===i?'selected':''}>${m}</option>`).join('')}</select>`;
+  // dagprofiel
+  const pr = mdStaat.maand<0 ? a.profAlle : a.profMnd[mdStaat.maand];
+  const profW = Array.from(pr.som, (s,i)=> pr.n[i] ? kw(s/pr.n[i]) : NaN);
+  const uurLabel = i=>{ const min = i*a.iv; return String(Math.floor(min/60)).padStart(2,'0')+':'+String(min%60).padStart(2,'0'); };
+  // dagtotalen
+  const dagen = Array.from(a.dagSom.keys()).sort((x,y)=>x-y).filter(dk=> mdStaat.maand<0 || new Date(dk*86400000).getUTCMonth()===mdStaat.maand);
+  const dagW = dagen.map(dk=>a.dagSom.get(dk)); const dagL = dagen.map(dk=> mdDatum(dk*86400000).slice(0,5));
+  // gekozen dag
+  let dagHtml = '<div class="md-leeg">Kies een datum.</div>';
+  const dagIso = mdStaat.dag || (dagen.length ? mdIso(dagen[dagen.length-1]*86400000) : '');
+  if(dagIso){
+    const [yy,mm,dd] = dagIso.split('-').map(Number); const start = Date.UTC(yy,mm-1,dd), eind = start+86400000;
+    const ms = a.iv*60000, pts = new Array(a.slots).fill(NaN); let som = 0, piek = 0;
+    for(let i=0;i<set.t.length;i++){ const ts = set.t[i]-ms; if(ts>=start && ts<eind && !isNaN(set.ch[k][i])){ const slot = Math.floor((ts-start)/ms); if(slot>=0 && slot<a.slots){ pts[slot] = kw(set.ch[k][i]); som += set.ch[k][i]; piek = Math.max(piek, kw(set.ch[k][i])); } } }
+    dagHtml = `<div class="md-kpi"><span>Dagtotaal: <b>${fmt(som)} kWh</b></span><span>Piek: <b>${fmt(piek)} kW</b></span></div>` + mdLijngrafiek(pts, uurLabel, 'kW', '#c2410c', 0);
+  }
+  // vergelijking met app
+  const velden = {geleverd:'Teruggeleverde elektra (app)', inkoop:'Stroom inkoop (app)', prod:'Productie WKK (app)'};
+  const vg = mdStaat.vergelijk || 'geleverd';
+  const appMnd = (state.jaren[jaar] && state.jaren[jaar].maanden) || [];
+  let vgRijen = '', appTot = 0;
+  for(let m=0;m<12;m++){
+    const ap = appMnd[m] ? (+appMnd[m][vg]||0) : 0, me = a.maandSom[m]; appTot += ap;
+    const verschil = me - ap, pct = ap ? verschil/ap*100 : NaN;
+    const vol = a.maandN[m] ? Math.round(a.maandN[m]/(new Date(Date.UTC(jaar,m+1,0)).getUTCDate()*24*a.perUur)*100) : 0;
+    vgRijen += `<tr><td>${MD_MAANDEN[m]}</td><td class="r">${a.maandN[m] ? fmt(me) : '—'}</td><td class="r">${ap ? fmt(ap) : '—'}</td><td class="r">${(a.maandN[m] && ap) ? fmt(verschil) : '—'}</td><td class="r">${(a.maandN[m] && ap) ? fmt(pct,1)+'%' : '—'}</td><td class="r">${vol}%</td></tr>`;
+  }
+  kop.innerHTML = `
+  <div class="md-blok"><h3>Meter</h3>
+   <div class="md-kpi"><span>${kan.adres||''}</span><span>Aansluiting: <b>${kan.aansluiting||'-'}</b></span><span>Soort: <b>${kan.soort||'-'}</b></span><span>Meternummer: <b>${kan.meter||'-'}</b></span><span>Interval: <b>${a.iv} min</b></span> ${kiezer} ${kanKies}</div>
+   <div class="md-kpi"><span>Periode: <b>${mdDatumTijd(a.eerste)}</b> t/m <b>${mdDatumTijd(a.laatste)}</b></span><span>Metingen: <b>${fmt(a.nOk)}</b></span><span>Ontbrekende intervallen: <b>${fmt(a.gaten)}</b></span></div>
+   <div class="md-kpi"><span>Totaal: <b>${fmt(a.tot)} kWh</b></span><span>Gemiddeld: <b>${fmt(kw(a.tot/Math.max(1,a.nOk)),1)} kW</b></span><span>Piek: <b>${fmt(kw(a.max))} kW</b> (${mdDatumTijd(a.maxT)})</span><span>Minimum: <b>${fmt(kw(a.min))} kW</b></span></div>
+   <p class="md-noot">De meter registreert hele kWh per ${a.iv} minuten. Eén stap is dus ${fmt(kw(1))} kW: pieken en dalen zijn grof.</p></div>
+  <div class="md-blok"><h3>Per maand (kWh)</h3>${mdStaafgrafiek(a.maandSom, MD_MAANDEN, 'kWh', '#2f7d4f', 0)}</div>
+  <div class="md-blok"><h3>Vergelijking met de maandcijfers in de app (${jaar})</h3>
+   <p>Vergelijk met: <select id="mdVergelijk">${Object.keys(velden).map(f=>`<option value="${f}" ${f===vg?'selected':''}>${velden[f]}</option>`).join('')}</select></p>
+   <table class="md-tab"><tr><th>Maand</th><th>Meetdata (kWh)</th><th>App (kWh)</th><th>Verschil (kWh)</th><th>Verschil %</th><th>Metingen aanwezig</th></tr>${vgRijen}</table></div>
+  <div class="md-blok"><h3>Gemiddeld dagprofiel (kW)</h3><p>Periode: ${mKies}</p>${mdLijngrafiek(profW, uurLabel, 'kW', '#1f4e8c', 0)}</div>
+  <div class="md-blok"><h3>Dagtotalen (kWh) – ${mdStaat.maand<0 ? 'hele periode' : MD_MAANDEN[mdStaat.maand]}</h3>${dagW.length ? mdStaafgrafiek(dagW, dagL, 'kWh', '#7c3aed', 0) : '<div class="md-leeg">Geen dagen in deze selectie.</div>'}</div>
+  <div class="md-blok"><h3>Eén dag bekijken (kW per ${a.iv} minuten)</h3><p>Datum: <input type="date" id="mdDagKies" value="${dagIso}"></p>${dagHtml}</div>
+  <div class="md-blok"><button class="actie secundair" id="mdWis" type="button">Deze meetdata verwijderen</button> <span class="md-noot">Opgeslagen alleen in deze browser (niet in de online synchronisatie).</span></div>`;
+}
+function mdInit(){
+  const inp = document.getElementById('mdBestand'); if(!inp) return;
+  inp.addEventListener('change', e=>{ const f = e.target.files[0]; if(f) mdImporteer(f); e.target.value = ''; });
+  const inh = document.getElementById('mdInhoud');
+  inh.addEventListener('change', e=>{
+    const id = e.target.id;
+    if(id==='mdSetKies') mdStaat.actief = e.target.value;
+    else if(id==='mdKanaalKies') mdStaat.kanaal = +e.target.value;
+    else if(id==='mdMaandKies') mdStaat.maand = +e.target.value;
+    else if(id==='mdDagKies') mdStaat.dag = e.target.value;
+    else if(id==='mdVergelijk') mdStaat.vergelijk = e.target.value;
+    else return;
+    mdRender();
+  });
+  inh.addEventListener('click', async e=>{
+    if(e.target.id!=='mdWis') return;
+    if(!confirm('Deze meetdata uit de browser verwijderen?')) return;
+    await mdVerwijder(mdStaat.actief); mdStaat.sets = mdStaat.sets.filter(s=>s.id!==mdStaat.actief); mdStaat.actief = null; mdRender();
+  });
+  mdLaadAlles().then(l=>{ mdStaat.sets = l; mdRender(); document.getElementById('mdStatus').textContent = l.length ? '' : ''; })
+    .catch(err=>{ document.getElementById('mdStatus').textContent = 'Opslag niet beschikbaar: ' + err.message; mdRender(); });
+}
+mdInit();
 // ---------- Instellingen: verdeling energieverbruik per teelt ----------
 function renderTeeltVerdeling(){
   const thead = document.getElementById('theadTeeltVerdeling');
