@@ -101,7 +101,7 @@ a.knop{text-decoration:none;display:inline-block}
 .extern-rij{grid-column:1 / -1;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .extern-rij .tegel{font-size:.95rem;padding:8px 4px;min-height:54px}
 .tegel.extern{background:#f1eaf5;border:2px dashed #9b78ad;color:var(--paars)}
-.tegels{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 0 14px}
+.tegels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0 0 14px}
 .tegel{display:flex;align-items:center;justify-content:center;gap:6px;min-height:58px;padding:10px;border-radius:14px;
   border:2px solid var(--groen-mid);background:var(--groen-licht);color:#4f6b55;font-weight:800;font-size:1.05rem;
   text-decoration:none;cursor:pointer;text-align:center;box-shadow:0 1px 2px rgba(0,0,0,.06)}
@@ -110,6 +110,9 @@ a.knop{text-decoration:none;display:inline-block}
 .tegel.hoofd{background:var(--groen);border-color:var(--groen);color:#fff;box-shadow:0 2px 6px rgba(46,107,58,.35)}
 .tegel.aan{background:var(--paars);border-color:var(--paars);color:#fff}
 .tegel.breed{grid-column:1 / -1}
+.tegel.lijstje,.tegel.kersttegel{font-size:.95rem;padding:8px 6px;min-width:0}
+.tegel.kersttegel{background:#fdecea;border-color:#c62828;color:#b3261e;text-decoration:none}
+.tegel.kersttegel svg{width:20px;height:24px}
 .tegel.lijstje{background:#e3f0fb;border-color:#5b9bd5;color:#1d4f80;text-decoration:none}
 /* Boodschappenlijstje: lichtblauw */
 .eigen-paneel .teller{font-weight:800;color:var(--groen)}
@@ -303,7 +306,7 @@ const FIREBASE_CONFIG = {
 */
 
 /* Versienummer: wordt bij elke nieuwe versie opgehoogd */
-const VERSIE = '8.4';
+const VERSIE = '8.5';
 /* Het familie-account in Firebase (Authentication → Users). Alleen het wachtwoord wordt gevraagd. */
 const FAMILIE_EMAIL = 'familie@recepten-pilot.nl';
 const CATEGORIEEN = ['Rijst','Pasta','AVG','Overige'];          // hoofdgroep
@@ -763,7 +766,8 @@ function toonHome(){
     <div class="tegels">
       <button class="tegel hoofd" id="tZoek">Zoeken</button>
       <button class="tegel ${catOpen ? 'aan' : ''}" id="tCat">Categorieën <span class="pijl-klein">${catOpen ? '▲' : '▼'}</span></button>
-      <a class="tegel breed lijstje" href="#lijstje">Boodschappenlijstje ${eigenLijst.filter(i => !i.af).length ? `<small>${eigenLijst.filter(i => !i.af).length} te doen</small>` : ''}</a>
+      <a class="tegel lijstje" href="#lijstje">Boodschappenlijstje ${eigenLijst.filter(i => !i.af).length ? `<small>${eigenLijst.filter(i => !i.af).length} te doen</small>` : ''}</a>
+      <a class="tegel kersttegel" href="#kerst">${BOOM}Kerstmenu ${recepten.filter(r => r.kerst).length ? `<small>${recepten.filter(r => r.kerst).length}</small>` : ''}</a>
       <div class="extern-rij">
         <a class="tegel extern" href="https://brendakookt.nl/recepten/" target="_blank" rel="noopener">Brenda Kookt</a>
         <a class="tegel extern" href="https://www.leukerecepten.nl/" target="_blank" rel="noopener">Leuke Recepten</a>
@@ -771,7 +775,6 @@ function toonHome(){
       </div>
     </div>
     <div class="uitvouw ${catOpen ? 'open' : ''}" id="catLijst">
-      ${rij('#kerst', 'Kerstmenu', recepten.filter(r => r.kerst).length, 'recepten met een kerstvinkje')}
       <div class="cat-kop">Warme maaltijden</div>
       ${WARM.map(c => rij('#cat/' + encodeURIComponent(c), c, tel(c, null), CAT_UITLEG[c])).join('')}
       ${rij('#cat/Overige', 'Overige maaltijden', recepten.filter(overigeMaaltijd).length, 'fondue, pizza, nacho\'s…')}
@@ -1196,7 +1199,7 @@ function toonLijst(){
     (!alleenKerst || r.kerst) &&
     (!q || score(r, q) > 0));
   if (q) lijst.sort((a,b) => score(b,q) - score(a,q) || a.titel.localeCompare(b.titel,'nl'));
-  const vanCat = filterCat !== 'Alles' || filterSub !== 'Alles' || alleenSnel || alleenKerst;
+  const vanCat = filterCat !== 'Alles' || filterSub !== 'Alles' || alleenSnel;
   const kop = [alleenKerst?'Kerstmenu':'', filterCat==='Alles'?'':filterCat==='Overige'?'Overige maaltijden':filterCat, filterSub==='Alles'?'':soortNaam(filterSub), alleenSnel?'(snel)':''].filter(Boolean).join(' · ');
   $('#app').innerHTML = `
   <section class="paneel">
