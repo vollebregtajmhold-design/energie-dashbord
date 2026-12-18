@@ -110,9 +110,9 @@ a.knop{text-decoration:none;display:inline-block}
 .tegel.hoofd{background:var(--groen);border-color:var(--groen);color:#fff;box-shadow:0 2px 6px rgba(46,107,58,.35)}
 .tegel.aan{background:var(--paars);border-color:var(--paars);color:#fff}
 .tegel.breed{grid-column:1 / -1}
-.tegel.lijstje,.tegel.kersttegel{font-size:.95rem;padding:8px 6px;min-width:0}
+.tegel.lijstje,.tegel.kersttegel{font-size:.9rem;padding:8px 4px;gap:4px;min-width:0;text-align:center;line-height:1.15}
 .tegel.kersttegel{background:#fdecea;border-color:#c62828;color:#b3261e;text-decoration:none}
-.tegel.kersttegel svg{width:20px;height:24px}
+.tegel.kersttegel svg{width:16px;height:20px;flex:0 0 auto;margin:0}
 .tegel.lijstje{background:#e3f0fb;border-color:#5b9bd5;color:#1d4f80;text-decoration:none}
 /* Boodschappenlijstje: lichtblauw */
 .eigen-paneel .teller{font-weight:800;color:var(--groen)}
@@ -306,7 +306,7 @@ const FIREBASE_CONFIG = {
 */
 
 /* Versienummer: wordt bij elke nieuwe versie opgehoogd */
-const VERSIE = '8.5';
+const VERSIE = '8.6';
 /* Het familie-account in Firebase (Authentication → Users). Alleen het wachtwoord wordt gevraagd. */
 const FAMILIE_EMAIL = 'familie@recepten-pilot.nl';
 const CATEGORIEEN = ['Rijst','Pasta','AVG','Overige'];          // hoofdgroep
@@ -766,8 +766,8 @@ function toonHome(){
     <div class="tegels">
       <button class="tegel hoofd" id="tZoek">Zoeken</button>
       <button class="tegel ${catOpen ? 'aan' : ''}" id="tCat">Categorieën <span class="pijl-klein">${catOpen ? '▲' : '▼'}</span></button>
+      <a class="tegel kersttegel" href="#boodschappen">${BOOM}<span>Kerst-<wbr>boodschappen</span></a>
       <a class="tegel lijstje" href="#lijstje">Boodschappenlijstje ${eigenLijst.filter(i => !i.af).length ? `<small>${eigenLijst.filter(i => !i.af).length} te doen</small>` : ''}</a>
-      <a class="tegel kersttegel" href="#kerst">${BOOM}Kerstmenu ${recepten.filter(r => r.kerst).length ? `<small>${recepten.filter(r => r.kerst).length}</small>` : ''}</a>
       <div class="extern-rij">
         <a class="tegel extern" href="https://brendakookt.nl/recepten/" target="_blank" rel="noopener">Brenda Kookt</a>
         <a class="tegel extern" href="https://www.leukerecepten.nl/" target="_blank" rel="noopener">Leuke Recepten</a>
@@ -775,6 +775,7 @@ function toonHome(){
       </div>
     </div>
     <div class="uitvouw ${catOpen ? 'open' : ''}" id="catLijst">
+      ${rij('#kerst', 'Kerstmenu', recepten.filter(r => r.kerst).length, 'recepten met een kerstvinkje')}
       <div class="cat-kop">Warme maaltijden</div>
       ${WARM.map(c => rij('#cat/' + encodeURIComponent(c), c, tel(c, null), CAT_UITLEG[c])).join('')}
       ${rij('#cat/Overige', 'Overige maaltijden', recepten.filter(overigeMaaltijd).length, 'fondue, pizza, nacho\'s…')}
@@ -957,7 +958,7 @@ function toonBoodschappen(){
   const alleenEigen = location.hash === '#lijstje';
   $('#app').innerHTML = alleenEigen ? `
   <button class="terug" onclick="location.hash=''">← Start</button>` + eigenHtml('Boodschappenlijstje', true) : `
-  <button class="terug" onclick="location.hash='#kerst'">← Kerstmenu</button>
+  <button class="terug" id="terugLijst">← Terug</button>
   <section class="paneel">
     <div class="paneel-kop"><h2>${BOOM}Boodschappenlijst</h2><span style="font-weight:800;color:var(--groen)">${klaar}/${totaal}</span></div>
     ${lijst.length ? `
@@ -975,6 +976,7 @@ function toonBoodschappen(){
   </section>
 ` + eigenHtml('Boodschappenlijstje', false);
   koppelEigen();
+  if ($('#terugLijst')) $('#terugLijst').onclick = () => { if ((vorigeHash === '#kerst' || vorigeHash === '') && history.length > 1) history.back(); else location.hash = '#kerst'; };
   $('#app').querySelectorAll('.modus .chip').forEach(b => b.onclick = () => { try{ localStorage.setItem(MODUS_KEY, b.dataset.m); }catch{} toonBoodschappen(); });
   $('#app').querySelectorAll('li[data-k]').forEach(li => li.onclick = () => {
     const k = li.dataset.k, g = leesGekocht(), aan = !isGekocht(g, k); k.split('|').forEach(x => aan ? g.add(x) : g.delete(x)); bewaarGekocht(g);
@@ -1199,7 +1201,7 @@ function toonLijst(){
     (!alleenKerst || r.kerst) &&
     (!q || score(r, q) > 0));
   if (q) lijst.sort((a,b) => score(b,q) - score(a,q) || a.titel.localeCompare(b.titel,'nl'));
-  const vanCat = filterCat !== 'Alles' || filterSub !== 'Alles' || alleenSnel;
+  const vanCat = filterCat !== 'Alles' || filterSub !== 'Alles' || alleenSnel || alleenKerst;
   const kop = [alleenKerst?'Kerstmenu':'', filterCat==='Alles'?'':filterCat==='Overige'?'Overige maaltijden':filterCat, filterSub==='Alles'?'':soortNaam(filterSub), alleenSnel?'(snel)':''].filter(Boolean).join(' · ');
   $('#app').innerHTML = `
   <section class="paneel">
