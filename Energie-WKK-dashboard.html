@@ -1062,7 +1062,7 @@
     <div class="toolbar" style="margin-bottom:14px;">
       <button class="actie secundair" id="ehAllesToggle" type="button">Alles uitklappen</button>
     </div>
-    <div class="accordion-item">
+    <div class="accordion-item smal">
       <button class="accordion-titel" type="button">Marktprijzen (forward-curve) <span class="accordion-pijl">&#9656;</span></button>
       <div class="accordion-inhoud">
         <div class="sub" style="margin-bottom:14px;">Momentopname van de forward-curve gas- en stroomprijzen, gebruikt in de WP berekening. Marktprijzen (forward-curve), momentopname <span id="marktprijzenDatum"></span></div>
@@ -1275,7 +1275,7 @@
       </div>
     </div>
   </div>
-  <footer id="versieFooter">Alles wordt automatisch opgeslagen in je browser. Gegevens blijven lokaal. &mdash; Versie: 27 december 2026, 10:30</footer>
+  <footer id="versieFooter">Alles wordt automatisch opgeslagen in je browser. Gegevens blijven lokaal. &mdash; Versie: 27 december 2026, 11:30</footer>
 </div>
 </div>
 <script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-app-compat.js"></script>
@@ -4302,7 +4302,7 @@ function renderMarktprijzen(){
     + '<th style="text-align:left;padding:5px 8px;">Baseload<br>(€/MWh)</th>'
     + '<th style="text-align:left;padding:5px 8px;"><span class="tt tt-formule" data-tt="Off-peak = (Baseload × totaal uren − Peakload × piekuren) ÷ off-peak-uren. Piekuren = werkdagen 08:00-20:00 (12u/werkdag) in dat kwartaal.">Off-peak<br>(€/MWh)</span></th>'
     + '<th style="text-align:left;padding:5px 8px;"><span class="tt tt-formule" data-tt="Sparkspread = Baseload (€/MWh) ÷ Gas incl. belasting (WKK-splitsing, ct/m³). Wordt pas ingevuld als Baseload en het geschatte jaarverbruik gas bekend zijn.">Sparkspread<br>(baseload ÷ gas)</span></th>'
-    + '<th style="text-align:left;padding:5px 8px;"><span class="tt tt-formule" data-tt="WKK kostprijs per MWh stroom: (gas per draaiuur × gasprijs incl. belasting + onderhoud per draaiuur − waarde van de warmte die anders de ketel had gemaakt) ÷ WKK-vermogen. Gasprijs incl. belasting = kolom WKK-splitsing (anders de eerste schijf). Gas per draaiuur, warmtefactoren, onderhoud en vermogen komen uit het blok WKK kostprijs. Groen = baseload ligt boven de kostprijs.">WKK kostprijs<br>(€/MWh)</span></th>'
+    + '<th style="text-align:left;padding:5px 8px;"><span class="tt tt-formule" data-tt="WKK kostprijs per MWh stroom: (gas per draaiuur × gasprijs incl. belasting + onderhoud per draaiuur − waarde van de warmte die anders de ketel had gemaakt) ÷ WKK-vermogen. Het WKK-gas wordt gerekend tegen de kolom WKK-splitsing (lager tarief, anders de eerste schijf). Het bespaarde ketelgas wordt gerekend tegen Gas incl. belasting (volle tarief). Gas per draaiuur, warmtefactoren, onderhoud en vermogen komen uit het blok WKK kostprijs. Groen = baseload ligt boven de kostprijs.">WKK kostprijs<br>(€/MWh)</span></th>'
     + '<th style="text-align:left;padding:5px 8px;"><span class="tt tt-formule" data-tt="Vernietigingsprijs per MWh: (gas per draaiuur × gasprijs incl. belasting + onderhoud per draaiuur) ÷ WKK-vermogen, zonder de warmte te crediteren. Groen = baseload ligt boven de vernietigingsprijs: de WKK mag dan ook zonder warmtevraag draaien.">Vernietigings-<br>prijs (€/MWh)</span></th>'
     + '</tr>';
   const dash = v=> (v===null||v===undefined||isNaN(v)) ? '&ndash;' : fmt(v,3);
@@ -4328,7 +4328,10 @@ function renderMarktprijzen(){
     if(gasPrijsEur!==null && gpu>0 && verm>0){
       const gp = gasPrijsEur/100; // ct/m³ -> €/m³
       const kostenVern = gpu*gp + ond;
-      const warmteWaarde = (state.ketelFactor ? gpu*(state.wkkFactor||0)/state.ketelFactor : 0) * gp;
+      // De warmte van de WKK vervangt ketelgas. Ketelgas betaalt het volle belastingtarief (kolom 'Gas incl. belasting'),
+      // het gas voor de WKK het lagere WKK-tarief. Daarom wordt het bespaarde ketelgas tegen de hogere prijs gewaardeerd.
+      const gpKetel = (gasInclBelasting!==null ? gasInclBelasting : gasPrijsEur)/100;
+      const warmteWaarde = (state.ketelFactor ? gpu*(state.wkkFactor||0)/state.ketelFactor : 0) * gpKetel;
       wkkVernietiging = kostenVern/verm*1000;
       wkkKostprijs = (kostenVern - warmteWaarde)/verm*1000;
     }
