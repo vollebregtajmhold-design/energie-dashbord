@@ -440,6 +440,10 @@
   #tabelMarktprijzen{width:auto !important;min-width:0 !important;}
   /* Kader Marktprijzen: breedte bepaalt de tabel, lange teksten lopen door */
   #kaderMarktprijzen .accordion-inhoud > .sub, #kaderMarktprijzen .accordion-inhoud > textarea{width:0;min-width:100%;box-sizing:border-box;}
+  #kaderGevoeligheid .accordion-inhoud > .sub{width:0;min-width:100%;box-sizing:border-box;}
+  #tabelGevoeligheid{width:auto !important;min-width:0 !important;}
+  #theadGevoeligheid th{white-space:normal !important;line-height:1.25;vertical-align:bottom;font-size:13px;padding:5px 8px;}
+  #tbodyGevoeligheid td{font-size:14px;padding:5px 8px;text-align:left;}
   /* RVO nieuw */
   #tbodyRvoNieuw td.lbl{background:var(--wit-gebroken) !important;vertical-align:middle;text-align:left;padding:6px 12px;white-space:nowrap;color:#000 !important;font-weight:400;}
   #tbodyRvoNieuw td.lbl-loc{font-weight:700;}
@@ -1085,6 +1089,22 @@
         </div>
       </div>
     </div>
+    <div class="accordion-item smal" id="kaderGevoeligheid">
+      <button class="accordion-titel" type="button">Gevoeligheid: wat als gas of stroom duurder of goedkoper wordt? <span class="accordion-pijl">&#9656;</span></button>
+      <div class="accordion-inhoud">
+        <div class="sub" style="margin-bottom:12px;">Schuif de prijzen en zie direct wat er met de WKK-kostprijs, de marge en het advies gebeurt. De cijfers komen uit de tabel Marktprijzen hierboven.</div>
+        <div style="display:flex;flex-wrap:wrap;gap:22px;align-items:center;margin-bottom:14px;">
+          <label style="display:flex;flex-direction:column;gap:2px;">Gasprijs: <b id="gevGasTxt">0 ct/m³</b><input type="range" id="gevGas" min="-30" max="30" step="1" value="0" style="width:240px;"></label>
+          <label style="display:flex;flex-direction:column;gap:2px;">Stroomprijs (baseload): <b id="gevStroomTxt">0 €/MWh</b><input type="range" id="gevStroom" min="-60" max="60" step="1" value="0" style="width:240px;"></label>
+          <button class="actie secundair" id="gevReset" type="button">Terug naar basis</button>
+        </div>
+        <div id="gevSamenvatting" class="sub" style="margin-bottom:10px;"></div>
+        <div class="tafel-scroll tafel-transposed">
+          <table class="tabel-compact" id="tabelGevoeligheid"><thead id="theadGevoeligheid"></thead><tbody id="tbodyGevoeligheid"></tbody></table>
+        </div>
+        <div class="sub" style="margin-top:8px;">Advies: <b>Altijd draaien</b> = baseload boven de vernietigingsprijs. <b>Draaien bij warmtevraag</b> = baseload boven de kostprijs. <b>Ketel + inkoop stroom</b> = baseload onder de kostprijs.</div>
+      </div>
+    </div>
     <div class="accordion-item">
       <button class="accordion-titel" type="button">Gas inkooppositie <span class="accordion-pijl">&#9656;</span></button>
       <div class="accordion-inhoud">
@@ -1277,7 +1297,7 @@
       </div>
     </div>
   </div>
-  <footer id="versieFooter">Alles wordt automatisch opgeslagen in je browser. Gegevens blijven lokaal. &mdash; Versie: 27 december 2026, 12:00</footer>
+  <footer id="versieFooter">Alles wordt automatisch opgeslagen in je browser. Gegevens blijven lokaal. &mdash; Versie: 27 december 2026, 13:30</footer>
 </div>
 </div>
 <script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-app-compat.js"></script>
@@ -4367,6 +4387,7 @@ function renderMarktprijzen(){
     + `<td style="text-align:left;padding:5px 8px;${kleurTov(gemiddelde('baseload'), gemiddelde('wkkVernietiging'))}">${dashEuro(gemiddelde('wkkVernietiging'))}</td></tr>`;
   tbody.innerHTML = bodyHtml;
   renderVergelijkingWp();
+  try{ renderGevoeligheid(); }catch(e){ console.error('Gevoeligheid:', e); }
 }
 let chartVglWp = null;
 // Appels-met-appels vergelijking: kosten per kWh geleverde wármte (niet de kale grondstofprijs).
@@ -4576,7 +4597,8 @@ function berekenWkkKostJaar(jaar, maanden){
     const gaskostenPerDraaiuur = gasPerUur*gasprijsInkoop + ebOverBlok;
     const warmteProductie = gasPerUur * (state.wkkFactor||0);
     const ketelgasEquivalent = state.ketelFactor ? warmteProductie/state.ketelFactor : 0;
-    const waardeVermedenKetelgas = ketelgasEquivalent * (gasprijsInkoop + ebPerM3);
+    // Ketelgas betaalt het volle belastingtarief (eerste schijf); het gas voor de WKK het lagere tarief van de WKK-splitsing.
+    const waardeVermedenKetelgas = ketelgasEquivalent * (gasprijsInkoop + gasEersteSchijfTarief(jaar)/100);
     const kostenVernietiging = gaskostenPerDraaiuur + onderhoud;
     const kostenKostprijs = kostenVernietiging - waardeVermedenKetelgas;
     const kostprijsMwh = vermogen>0 ? (kostenKostprijs/vermogen)*1000 : 0;
@@ -4635,7 +4657,7 @@ function renderWkkKostprijs(){
     bodyHtml += `<td class="wit th-totaal">${fmt(gemEb*100,2)}</td>`;
   }
   bodyHtml += '</tr>';
-  bodyHtml += `<tr class="rubriek-rij">${naamTt('Kostprijs (€/MWh)', 'Kostprijs van 1 MWh WKK-stroom: (gaskosten + onderhoud van 1 draaiuur) min de waarde van de warmte die je anders met de ketel had moeten opwekken, gedeeld door het vermogen.')}`;
+  bodyHtml += `<tr class="rubriek-rij">${naamTt('Kostprijs (€/MWh)', 'Kostprijs van 1 MWh WKK-stroom: (gaskosten + onderhoud van 1 draaiuur) min de waarde van de warmte die je anders met de ketel had moeten opwekken, gedeeld door het vermogen. Het WKK-gas betaalt het lagere WKK-tarief; het bespaarde ketelgas wordt gewaardeerd tegen het volle belastingtarief (eerste schijf).')}`;
   if(jaarWeergave) jaarUitkomsten.forEach(u=> bodyHtml += `<td class="wit th-totaal">${fmt(u.gemKostprijs,0)}</td>`);
   else{
     rijen.forEach(r=> bodyHtml += `<td class="groen" style="text-align:right;padding:5px 6px;">${fmt(r.kostprijs,0)}</td>`);
@@ -5598,6 +5620,75 @@ function mdInit(){
     .catch(err=>{ document.getElementById('mdStatus').textContent = 'Opslag niet beschikbaar: ' + err.message; mdRender(); });
 }
 mdInit();
+// ---------- Gevoeligheid (wat als...): gas en stroomprijs verschuiven en het effect op de WKK zien ----------
+var gevGas = 0, gevStroom = 0;
+function gevBereken(r, dGas, dStroom){
+  const k = kwartaalNummerJaar(r.kwartaal); const jaar = k ? k.jaar : null;
+  const jv = state.marktprijzenJaarverbruikGas || 0;
+  if(jaar===null || r.gas===null || r.gas===undefined || isNaN(r.gas)) return null;
+  const gasEerste = r.gas + dGas + gasEersteSchijfTarief(jaar);
+  const gasWkk = jv>0 ? r.gas + dGas + gasMarginaalTariefOpVolume(jaar, jv) : gasEerste;
+  const gpu = state.wkkKostGasPerUur||0, ond = state.wkkKostOnderhoud||0, verm = state.wkkKostVermogen||0;
+  if(!(gpu>0 && verm>0)) return null;
+  const heeftBase = r.baseload!==null && r.baseload!==undefined && !isNaN(r.baseload);
+  const baseload = heeftBase ? r.baseload + dStroom : null;
+  const gpW = gasWkk/100, gpK = gasEerste/100;
+  const kostenVern = gpu*gpW + ond;
+  const warmteWaarde = (state.ketelFactor ? gpu*(state.wkkFactor||0)/state.ketelFactor : 0) * gpK;
+  const vern = kostenVern/verm*1000, kost = (kostenVern - warmteWaarde)/verm*1000;
+  // gevoeligheid van de kostprijs voor +1 ct/m³ gas (€/MWh per ct)
+  const perCt = (gpu - (state.ketelFactor ? gpu*(state.wkkFactor||0)/state.ketelFactor : 0))/verm*1000/100;
+  return { gasWkk, baseload, kost, vern, marge: heeftBase ? baseload - kost : null, perCt, spark: (heeftBase && gasWkk) ? baseload/gasWkk : null };
+}
+function renderGevoeligheid(){
+  const thead = document.getElementById('theadGevoeligheid'), tbody = document.getElementById('tbodyGevoeligheid');
+  if(!thead || !tbody) return;
+  const mp = state.marktprijzen || MARKT_PRIJZEN;
+  const regels = (mp.regels||[]).slice().sort((a,b)=> kwartaalSorteerSleutel(a.kwartaal) - kwartaalSorteerSleutel(b.kwartaal));
+  const sGas = document.getElementById('gevGas'), sStr = document.getElementById('gevStroom');
+  if(sGas){ sGas.value = gevGas; document.getElementById('gevGasTxt').textContent = (gevGas>0?'+':'') + gevGas + ' ct/m³'; }
+  if(sStr){ sStr.value = gevStroom; document.getElementById('gevStroomTxt').textContent = (gevStroom>0?'+':'') + gevStroom + ' €/MWh'; }
+  thead.innerHTML = '<tr><th class="th-sticky th-hoek">Kwartaal</th>'
+    + '<th>Baseload<br>(€/MWh)</th><th>Gas WKK<br>(ct/m³)</th><th>Spark-<br>spread</th><th>WKK kostprijs<br>(€/MWh)</th><th>Vernietigings-<br>prijs (€/MWh)</th>'
+    + '<th><span class="tt tt-formule" data-tt="Baseload minus WKK kostprijs, per MWh. Positief = draaien levert geld op.">Marge nu<br>(basis)</span></th>'
+    + '<th><span class="tt tt-formule" data-tt="Baseload minus WKK kostprijs na de ingestelde verschuiving.">Marge<br>scenario</span></th>'
+    + '<th><span class="tt tt-formule" data-tt="Met hoeveel ct/m³ het gas (t.o.v. het scenario) mag stijgen voordat de WKK-kostprijs boven de baseload komt. Negatief of 0 = de kostprijs ligt al boven de baseload.">Gas mag stijgen<br>met (ct/m³)</span></th>'
+    + '<th>Advies<br>scenario</th></tr>';
+  const dEur = v=> (v===null||v===undefined||isNaN(v)) ? '&ndash;' : fmt(v,0);
+  let html = '', sommen = {n:0, base:0, mb:0, ms:0};
+  regels.forEach(r=>{
+    const b = gevBereken(r, 0, 0), s = gevBereken(r, gevGas, gevStroom);
+    if(!b || !s){ html += `<tr><td class="naam">${r.kwartaal}</td><td colspan="9" style="text-align:left;">Geen gegevens (vul gas per draaiuur en vermogen in bij WKK kostprijs)</td></tr>`; return; }
+    let advies = '&ndash;', kleur = '';
+    if(s.baseload!==null){
+      if(s.baseload >= s.vern){ advies = 'Altijd draaien'; kleur = 'background:#d4efdb;'; }
+      else if(s.baseload >= s.kost){ advies = 'Draaien bij warmtevraag'; kleur = 'background:#e3f5e6;'; }
+      else { advies = 'Ketel + inkoop stroom'; kleur = 'background:#fbe9e9;'; }
+    }
+    const ruimte = (s.marge!==null && s.perCt>0) ? s.marge/s.perCt : null;
+    const kM = v=> v===null ? '' : (v>=0 ? 'background:#e3f5e6;' : 'background:#fbe9e9;');
+    if(s.marge!==null){ sommen.n++; sommen.base += b.marge; sommen.mb += b.marge; sommen.ms += s.marge; }
+    html += `<tr><td class="naam">${r.kwartaal}</td><td>${dEur(s.baseload)}</td><td>${fmt(s.gasWkk,1)}</td><td>${s.spark===null?'&ndash;':fmt(s.spark,2)}</td><td>${dEur(s.kost)}</td><td>${dEur(s.vern)}</td>`
+      + `<td style="${kM(b.marge)}">${dEur(b.marge)}</td><td style="${kM(s.marge)}">${dEur(s.marge)}</td><td>${ruimte===null?'&ndash;':fmt(ruimte,1)}</td><td style="${kleur}">${advies}</td></tr>`;
+  });
+  if(sommen.n) html += `<tr class="totaal"><td class="naam">Gemiddelde</td><td></td><td></td><td></td><td></td><td></td><td>${fmt(sommen.mb/sommen.n,0)}</td><td>${fmt(sommen.ms/sommen.n,0)}</td><td></td><td></td></tr>`;
+  tbody.innerHTML = html;
+  const uit = document.getElementById('gevSamenvatting');
+  if(uit){
+    const verschil = sommen.n ? (sommen.ms - sommen.mb)/sommen.n : 0;
+    const jaarEff = verschil * (state.wkkKostVermogen||0) * 1; // €/uur bij vollast (marge €/MWh × MW)
+    uit.innerHTML = sommen.n
+      ? `Gemiddeld verandert de marge met <b>${verschil>=0?'+':''}${fmt(verschil,0)} €/MWh</b>. Bij ${fmt(state.wkkKostVermogen||0)} kW vollast is dat ongeveer <b>${jaarEff>=0?'+':''}${fmt(jaarEff/1000,1)} € per draaiuur</b>.`
+      : 'Geen marktprijzen met gas en baseload beschikbaar.';
+  }
+}
+(function gevInit(){
+  const g = document.getElementById('gevGas'), s = document.getElementById('gevStroom');
+  if(!g) return;
+  g.addEventListener('input', ()=>{ gevGas = +g.value; renderGevoeligheid(); });
+  s.addEventListener('input', ()=>{ gevStroom = +s.value; renderGevoeligheid(); });
+  document.getElementById('gevReset').addEventListener('click', ()=>{ gevGas = 0; gevStroom = 0; renderGevoeligheid(); });
+})();
 // ---------- Instellingen: verdeling energieverbruik per teelt ----------
 function renderTeeltVerdeling(){
   const thead = document.getElementById('theadTeeltVerdeling');
