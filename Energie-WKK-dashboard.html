@@ -1272,7 +1272,7 @@
       </div>
     </div>
   </div>
-  <footer id="versieFooter">Alles wordt automatisch opgeslagen in je browser. Gegevens blijven lokaal. &mdash; Versie: 18 december 2026, 10:30</footer>
+  <footer id="versieFooter">Alles wordt automatisch opgeslagen in je browser. Gegevens blijven lokaal. &mdash; Versie: 27 december 2026, 10:00</footer>
 </div>
 </div>
 <script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-app-compat.js"></script>
@@ -4299,9 +4299,13 @@ function renderMarktprijzen(){
     + '<th style="text-align:left;padding:5px 14px 5px 8px;">Baseload (€/MWh)</th>'
     + '<th style="text-align:left;padding:5px 14px 5px 8px;"><span class="tt tt-formule" data-tt="Off-peak = (Baseload × totaal uren − Peakload × piekuren) ÷ off-peak-uren. Piekuren = werkdagen 08:00-20:00 (12u/werkdag) in dat kwartaal.">Off-peak (€/MWh)</span></th>'
     + '<th style="text-align:left;padding:5px 14px 5px 8px;"><span class="tt tt-formule" data-tt="Sparkspread = Baseload (€/MWh) ÷ Gas incl. belasting (WKK-splitsing, ct/m³). Wordt pas ingevuld als Baseload en het geschatte jaarverbruik gas bekend zijn.">Sparkspread (baseload ÷ gas)</span></th>'
+    + '<th style="text-align:left;padding:5px 14px 5px 8px;"><span class="tt tt-formule" data-tt="WKK kostprijs per MWh stroom: (gas per draaiuur × gasprijs incl. belasting + onderhoud per draaiuur − waarde van de warmte die anders de ketel had gemaakt) ÷ WKK-vermogen. Gasprijs incl. belasting = kolom WKK-splitsing (anders de eerste schijf). Gas per draaiuur, warmtefactoren, onderhoud en vermogen komen uit het blok WKK kostprijs. Groen = baseload ligt boven de kostprijs.">WKK kostprijs (€/MWh)</span></th>'
+    + '<th style="text-align:left;padding:5px 14px 5px 8px;"><span class="tt tt-formule" data-tt="Vernietigingsprijs per MWh: (gas per draaiuur × gasprijs incl. belasting + onderhoud per draaiuur) ÷ WKK-vermogen, zonder de warmte te crediteren. Groen = baseload ligt boven de vernietigingsprijs: de WKK mag dan ook zonder warmtevraag draaien.">Vernietigingsprijs (€/MWh)</span></th>'
     + '</tr>';
   const dash = v=> (v===null||v===undefined||isNaN(v)) ? '&ndash;' : fmt(v,3);
   const dashSpark = v=> (v===null||v===undefined||isNaN(v)) ? '&ndash;' : fmt(v,2);
+  const dashEuro = v=> (v===null||v===undefined||isNaN(v)) ? '&ndash;' : fmt(v,0);
+  const kleurTov = (base, prijs)=> (base===null||base===undefined||isNaN(base)||prijs===null||prijs===undefined||isNaN(prijs)) ? '' : (base>=prijs ? 'background:#e3f5e6;' : 'background:#fbe9e9;');
   let bodyHtml = '';
   const jaarverbruikGas = state.marktprijzenJaarverbruikGas || 0;
   const regels = (mp.regels||[]).slice().sort((a,b)=> kwartaalSorteerSleutel(a.kwartaal) - kwartaalSorteerSleutel(b.kwartaal));
@@ -4315,7 +4319,17 @@ function renderMarktprijzen(){
     const heeftBase = r.baseload!==null && r.baseload!==undefined && !isNaN(r.baseload);
     const sparkspread = (heeftBase && gasInclBelastingWkk!==null && gasInclBelastingWkk!==0)
       ? r.baseload / gasInclBelastingWkk : null;
-    return Object.assign({}, r, { gasInclBelasting, gasInclBelastingWkk, sparkspread });
+    const gasPrijsEur = (gasInclBelastingWkk!==null ? gasInclBelastingWkk : gasInclBelasting);
+    let wkkKostprijs = null, wkkVernietiging = null;
+    const gpu = state.wkkKostGasPerUur||0, ond = state.wkkKostOnderhoud||0, verm = state.wkkKostVermogen||0;
+    if(gasPrijsEur!==null && gpu>0 && verm>0){
+      const gp = gasPrijsEur/100; // ct/m³ -> €/m³
+      const kostenVern = gpu*gp + ond;
+      const warmteWaarde = (state.ketelFactor ? gpu*(state.wkkFactor||0)/state.ketelFactor : 0) * gp;
+      wkkVernietiging = kostenVern/verm*1000;
+      wkkKostprijs = (kostenVern - warmteWaarde)/verm*1000;
+    }
+    return Object.assign({}, r, { gasInclBelasting, gasInclBelastingWkk, sparkspread, wkkKostprijs, wkkVernietiging });
   });
   uitgebreid.forEach(r=>{
     bodyHtml += `<tr><td class="naam">${r.kwartaal}</td>`
@@ -4325,7 +4339,9 @@ function renderMarktprijzen(){
       + `<td style="text-align:left;padding:5px 14px 5px 8px;">${dash(r.peakload)}</td>`
       + `<td style="text-align:left;padding:5px 14px 5px 8px;">${dash(r.baseload)}</td>`
       + `<td style="text-align:left;padding:5px 14px 5px 8px;">${dash(r.offpeak)}</td>`
-      + `<td style="text-align:left;padding:5px 14px 5px 8px;">${dashSpark(r.sparkspread)}</td></tr>`;
+      + `<td style="text-align:left;padding:5px 14px 5px 8px;">${dashSpark(r.sparkspread)}</td>`
+      + `<td style="text-align:left;padding:5px 14px 5px 8px;${kleurTov(r.baseload, r.wkkKostprijs)}">${dashEuro(r.wkkKostprijs)}</td>`
+      + `<td style="text-align:left;padding:5px 14px 5px 8px;${kleurTov(r.baseload, r.wkkVernietiging)}">${dashEuro(r.wkkVernietiging)}</td></tr>`;
   });
   function gemiddelde(key){
     const w = uitgebreid.map(r=>r[key]).filter(v=> v!==null && v!==undefined && !isNaN(v));
@@ -4338,7 +4354,9 @@ function renderMarktprijzen(){
     + `<td style="text-align:left;padding:5px 14px 5px 8px;">${dash(gemiddelde('peakload'))}</td>`
     + `<td style="text-align:left;padding:5px 14px 5px 8px;">${dash(gemiddelde('baseload'))}</td>`
     + `<td style="text-align:left;padding:5px 14px 5px 8px;">${dash(gemiddelde('offpeak'))}</td>`
-    + `<td style="text-align:left;padding:5px 14px 5px 8px;">${dashSpark(gemiddelde('sparkspread'))}</td></tr>`;
+    + `<td style="text-align:left;padding:5px 14px 5px 8px;">${dashSpark(gemiddelde('sparkspread'))}</td>`
+    + `<td style="text-align:left;padding:5px 14px 5px 8px;${kleurTov(gemiddelde('baseload'), gemiddelde('wkkKostprijs'))}">${dashEuro(gemiddelde('wkkKostprijs'))}</td>`
+    + `<td style="text-align:left;padding:5px 14px 5px 8px;${kleurTov(gemiddelde('baseload'), gemiddelde('wkkVernietiging'))}">${dashEuro(gemiddelde('wkkVernietiging'))}</td></tr>`;
   tbody.innerHTML = bodyHtml;
   renderVergelijkingWp();
 }
