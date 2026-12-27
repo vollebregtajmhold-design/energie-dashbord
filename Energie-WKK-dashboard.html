@@ -438,6 +438,8 @@
   #theadMarktprijzen th{white-space:normal !important;line-height:1.25;vertical-align:bottom;font-size:13px;}
   #tbodyMarktprijzen td{font-size:14px;}
   #tabelMarktprijzen{width:auto !important;min-width:0 !important;}
+  /* Kader Marktprijzen: breedte bepaalt de tabel, lange teksten lopen door */
+  #kaderMarktprijzen .accordion-inhoud > .sub, #kaderMarktprijzen .accordion-inhoud > textarea{width:0;min-width:100%;box-sizing:border-box;}
   /* RVO nieuw */
   #tbodyRvoNieuw td.lbl{background:var(--wit-gebroken) !important;vertical-align:middle;text-align:left;padding:6px 12px;white-space:nowrap;color:#000 !important;font-weight:400;}
   #tbodyRvoNieuw td.lbl-loc{font-weight:700;}
@@ -1062,7 +1064,7 @@
     <div class="toolbar" style="margin-bottom:14px;">
       <button class="actie secundair" id="ehAllesToggle" type="button">Alles uitklappen</button>
     </div>
-    <div class="accordion-item smal">
+    <div class="accordion-item smal" id="kaderMarktprijzen">
       <button class="accordion-titel" type="button">Marktprijzen (forward-curve) <span class="accordion-pijl">&#9656;</span></button>
       <div class="accordion-inhoud">
         <div class="sub" style="margin-bottom:14px;">Momentopname van de forward-curve gas- en stroomprijzen, gebruikt in de WP berekening. Marktprijzen (forward-curve), momentopname <span id="marktprijzenDatum"></span></div>
@@ -1275,7 +1277,7 @@
       </div>
     </div>
   </div>
-  <footer id="versieFooter">Alles wordt automatisch opgeslagen in je browser. Gegevens blijven lokaal. &mdash; Versie: 27 december 2026, 11:30</footer>
+  <footer id="versieFooter">Alles wordt automatisch opgeslagen in je browser. Gegevens blijven lokaal. &mdash; Versie: 27 december 2026, 12:00</footer>
 </div>
 </div>
 <script src="https://www.gstatic.com/firebasejs/12.15.0/firebase-app-compat.js"></script>
